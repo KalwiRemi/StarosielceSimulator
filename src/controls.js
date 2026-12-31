@@ -1,0 +1,228 @@
+// Handheld first-person camera: WASD plus mouse or touch, with collisions.
+import * as THREE from 'three';
+import { X0, W, D, H, K, DOOR } from './room/shell.js';
+import { BACK_DOOR, RANGE } from './room/kitchenEast.js';
+import { ANTE, HALL, PASSAGE, TO_ANTE, TO_BATH, TO_PASSAGE, TO_PORCH } from './room/hall.js';
+import { FRONT, LANDING, PORCH } from './room/porch.js';
+import { BATH } from './room/bathroom.js';
+import { GROUND, HOUSE } from './outside/house.js';
+import { GATE } from './outside/street.js';
+import { SHED } from './outside/yard.js';
+
+// Solid boxes: x0, x1, y0, y1, z0, z1
+const SOLIDS = [
+  [K.x0 - 1, DOOR.x0, 0, H, -0.12, 0], [DOOR.x1, W + 1, 0, H, -0.12, 0], [DOOR.x0, DOOR.x1, DOOR.h, H, -0.12, 0], // kitchen wall
+  [1.29, 2.88, 0, 1.18, K.z0, -1.79], [0.75, 3.12, 1.48, 2.2, K.z0, -2.06], [2.88, 3.24, 0, 0.82, K.z0, -1.93], // worktop, wall cupboards, buckets
+  [K.x0, 0.87, 0, 1.0, -1.52, -0.44], [0.75, 1.1, 0, 0.55, -1.26, -0.9], [K.x0, 1.29, 0, 1.25, K.z0, -1.62], // window table, stool, corner heap and chair
+  [1.27, 1.6, 0, 2.08, -0.5, -0.12], [1.6, 2.05, 0, 2.08, -0.36, -0.12], // open door
+  [RANGE.x0, RANGE.x1, 0, 1.12, RANGE.z, K.z1], [RANGE.x0 + 0.05, RANGE.x1, RANGE.hood, H, RANGE.z, K.z1], [RANGE.x1, RANGE.x2, 0, H, RANGE.z, K.z1], // range, hood, chimney breast
+  [4.58, K.x1, 0, 1.12, -0.76, K.z1], [4.7, K.x1, 1.08, H, -0.84, K.z1], [RANGE.x2, 4.62, 0, 1.45, -0.42, K.z1], // sink, cupboard over it, brooms
+  [4.3, K.x1, 0, 1.56, K.z0, -2.0], [4.52, 4.94, 0, 0.8, -2.1, -1.7], [4.15, 4.56, 0, 0.27, -2.2, -1.77], // stacked boxes, buckets, small bucket and pot
+  [1.45, 1.99, 0, 0.98, -0.86, -0.3], [1.78, 2.22, 0, 1.14, -1.26, -0.82], [1.76, 2.24, 0, 0.85, -1.79, -1.4], // pot chair, box chair, bags
+  [2.5, 3.3, 0, 0.95, 1.5, 2.9], [3.78, W, 0, 0.55, 1.3, 3.4], [4.4, W, 0, 1.2, 1.3, 3.4], // table, couch
+  [3.9, W, 0, H, 0, 0.97], [3.68, 4.3, 0, 1.5, 0.9, 1.3], [3.85, 4.6, 0, 1.4, 1.3, 1.75], // stove, cartons, pile
+  [3.05, 3.9, 0, 2.0, 0, 0.32], [2.78, 3.2, 0, 0.92, 0.9, 1.32], // coats, chair
+  [X0, X0 + 0.96, 0, 2.35, 0, 0.6], [X0, X0 + 0.58, 0, H, 3.4, D], // wall unit, wardrobe
+  [X0, X0 + 1.0, 0, 0.62, 0.74, 3.42], [X0, X0 + 1.0, 0, 1.18, 0.74, 0.92], // bed, headboard
+  [2.02, 2.46, 0, 1.12, 0.66, 1.32], // clothes
+  [3.85, W, 0, 1.3, 3.55, D], [2.2, 3.0, 0, 1.15, 3.4, D], // TV corner, armchair
+  [10.06, 10.66, 0, 1.86, -3.72, PORCH.z1], [10.32, PORCH.x1, 0, 1.12, -5.97, -3.7], [9.78, 10.4, 0, 0.62, -6.2, -3.74], // porch: fridge, cupboards, heap on the floor
+  [6.55, 7.5, 0, 1.2, -0.26, HALL.z1], [7.6, 9.6, 0, 1.85, -0.2, HALL.z1], // hall: trolley, coats
+  [PORCH.x0, 8.63, 0, 1.2, -5.3, -4.0], [PORCH.x0, 8.52, 0, 1.94, -5.82, -5.3], [PORCH.x0, 8.6, 0, 0.88, -6.7, -5.82], // cream unit, tall cupboard, case and buckets
+  [BATH.x0, 7.32, 0, 0.66, BATH.z0, -6.25], [BATH.x0, 6.12, 0, 1.06, -5.88, -5.2], [5.88, 6.36, 0, 0.78, -6.2, -5.7], [BATH.x0, 6.2, 1.62, H, -6.84, -6.08], // bath, sink, washer, boiler
+  [BATH.x0, 6.42, 0, 0.42, -4.13, -3.74], [BATH.x0, 5.98, 0, 0.88, -4.15, -3.72], [6.08, 6.4, 1.3, 2.25, BATH.z0, -6.74], // lavatory and lid, coat
+  // out of doors: boards against the wall, junk by the landing, the evergreens, bins and gate
+  [HOUSE.x1, 12.2, GROUND, 0.5, -4.4, -1.85], [HOUSE.x1, 11.9, GROUND, 1.6, -1.95, 0.1], [HOUSE.x1, 12.3, GROUND, 0.2, -0.3, 1.9], [HOUSE.x1, 12.0, GROUND, -0.1, -7.5, -5.9], [10.05, 11.1, GROUND, 0.3, -8.9, -7.07],
+  [11.45, 13.5, GROUND, 3, 4.4, 6.3], [11.05, 12.5, GROUND, 3, 6.2, 7.55], [9.0, 11.1, GROUND, 3, 8.6, 10.6], [7.4, 9.2, GROUND, 3, 6.5, 8.3],
+  [9.5, 11.1, GROUND, 0.5, 11.9, 13.4], [11.2, 11.85, GROUND, 0.4, 12.4, 13.1], [17.0, 19.2, GROUND, 0.6, 4.4, 8.7], [18.3, 19.2, GROUND, 1.4, 9.3, 13.3],
+  // timber, line posts, truck, trunks, bench, posts, rubbish
+  [7.3, 10.4, GROUND, 0.5, -14.0, -11.6], [4.4, 8.6, GROUND, 0.2, -15.7, -13.9], [5.2, 9.4, GROUND, 0.9, -21, -17.6], [8.65, 8.9, GROUND, 1.4, -17.35, -17.1], [9.7, 10.6, 0.3, 1.7, -16.5, -15.7], [10.4, 11.4, 0.3, 1.7, -15.9, -15.1],
+  [14.5, 16.85, GROUND, 2.4, -10.4, -3.9], [12.4, 13.1, GROUND, 3, -10.6, -9.85], [13.05, 13.65, GROUND, 3, -5.75, -5.0], [11.68, 12.15, GROUND, 0.12, -10.25, -9.75], [12.2, 13.35, GROUND, -0.2, -8.6, -6.9], [13.9, 14.1, GROUND, 2.4, -11.3, -4.9],
+  [11.7, 12.6, GROUND, 0.8, -12.2, -10.9], [11.7, 12.6, GROUND, 0.5, -19.2, -14.1],
+];
+const R = 0.1;
+
+// Where the camera may be: x0, x1, z0, z1 of each room less a margin, and of the
+// doorways between them.
+const inner = ({ x0, x1, z0, z1 }) => [x0 + R, x1 - R, z0 + R, z1 - R];
+const ZONES = [
+  [X0 + R, W - R, -0.06, D - 0.42], [K.x0 + R, K.x1 - R, K.z0 + R, -0.06],
+  inner(HALL), inner(PASSAGE), inner(PORCH), inner({ ...LANDING, z0: LANDING.z0 - 0.1 }), inner(ANTE), inner(BATH),
+  [K.x1 - R, HALL.x0 + R, BACK_DOOR.gap[0] + R, BACK_DOOR.gap[1] - R],
+  [TO_PASSAGE.gap[0] + R, TO_PASSAGE.gap[1] - R, PASSAGE.z1 - R, HALL.z0 + R],
+  [TO_PORCH.gap[0] + R, TO_PORCH.gap[1] - R, PORCH.z1 - R, PASSAGE.z0 + R],
+  [TO_ANTE.gap[0] + R, TO_ANTE.gap[1] - R, ANTE.z1 - R, HALL.z0 + R],
+  [TO_BATH.gap[0] + R, TO_BATH.gap[1] - R, BATH.z1 - R, ANTE.z0 + R],
+  [FRONT.gap[0] + R, FRONT.gap[1] - R, FRONT.out - R, PORCH.z0 + R],
+];
+// Out of doors: the steps, the garden, both sides of the landing, the drive and the south side.
+const YARD = [
+  [8.1, 9.6, -9.6, LANDING.z0 + R], [4, SHED.x0 - R, -20.2, -9.5], [4, LANDING.x0 - R, -9.6, FRONT.out - 0.2], [LANDING.x1 + R, 13.85, -9.6, FRONT.out - 0.2],
+  [12.3, 13.85, -10.6, -9.4], [HOUSE.x1 + 0.2, 13.85, -7.4, -4.7], [HOUSE.x1 + 0.2, 19, -4.8, GATE - 0.25], [5, 11.4, HOUSE.z1 + 0.2, GATE - 0.25],
+];
+const within = (p, zones) => zones.some(([a, b, c, d]) => p.x >= a && p.x <= b && p.z >= c && p.z <= d);
+
+// Height of whatever is underfoot: floors, the four steps, the ground.
+function underfoot(p) {
+  if (within(p, ZONES)) return 0;
+  if (p.x < 8 || p.x > 9.7 || p.z > LANDING.z0 + 0.2) return GROUND;
+  return Math.max(GROUND, -0.185 - 0.165 * Math.floor(Math.max(0, LANDING.z0 - p.z) / 0.33));
+}
+const inSolid = (p) => SOLIDS.some(([a, b, c, d, e, f]) => p.x > a - R && p.x < b + R && p.y > c - R && p.y < d + R && p.z > e - R && p.z < f + R);
+
+// Viewpoints lined up with the reference stills, in order.
+export const VIEWS = [
+  { p: [2.72, 1.5, 1.15], yaw: 190, pitch: -8, fov: 45, roll: 1 },
+  { p: [3.0, 1.2, 2.75], yaw: 226, pitch: 21, fov: 46, roll: -5 },
+  { p: [3.3, 1.35, 2.5], yaw: -64, pitch: 4, fov: 50, roll: 0 },
+  { p: [3.42, 1.35, 3.33], yaw: 1, pitch: -15, fov: 40, roll: 1 },
+  { p: [3.43, 0.98, 3.2], yaw: 61, pitch: 8, fov: 43, roll: -7 },
+  { p: [2.5, 1.7, 3.42], yaw: -36, pitch: -19, fov: 46, roll: -5 },
+  { p: [2.4, 1.95, 3.35], yaw: -33, pitch: -31, fov: 46, roll: -3 },
+  { p: [2.42, 1.18, 2.4], yaw: 36, pitch: -16, fov: 38, roll: 0 },
+  { p: [2.5, 1.55, 2.4], yaw: 46, pitch: -33, fov: 40, roll: -10 },
+  { p: [2.8, 2.0, 0.65], yaw: 178, pitch: -24, fov: 62, roll: 0 },
+  { p: [2.24, 1.4, 0.72], yaw: 143, pitch: -23, fov: 52, roll: 0 },
+  { p: [3.42, 1.0, 2.04], yaw: 90, pitch: 11, fov: 31, roll: -8 },
+  // kitchen panorama: the whole of it, then its left, middle and right
+  { p: [3.3, 1.5, -1.2], yaw: 88, pitch: -6, fov: 72, roll: 0 },
+  { p: [3.0, 1.5, -1.3], yaw: 128, pitch: -6, fov: 62, roll: 0 },
+  { p: [2.75, 1.5, -1.3], yaw: 86, pitch: -10, fov: 56, roll: 0 },
+  { p: [2.75, 1.5, -1.0], yaw: 42, pitch: -9, fov: 60, roll: 0 },
+  // the other end: from the window, the range, the sink behind it
+  { p: [1.55, 1.5, -1.6], yaw: -97, pitch: -8, fov: 50, roll: 0 },
+  { p: [1.4, 1.4, -1.86], yaw: -108, pitch: -12, fov: 38, roll: 0 },
+  { p: [4.4, 1.5, -1.28], yaw: -161, pitch: -29, fov: 46, roll: -4 },
+  // over the cooktop to the two brown doors and the pile between them
+  { p: [3.35, 1.55, -0.45], yaw: -43.5, pitch: -27, fov: 34, roll: 0 },
+  // the recording: up to the front door, porch right, ahead and left, hall both ways
+  { p: [9.0, 1.5, -8.3], yaw: 176, pitch: -20, fov: 58, roll: 0 },
+  { p: [9.02, 1.5, -6.75], yaw: 150, pitch: -32, fov: 58, roll: 0 },
+  { p: [9.05, 1.55, -6.3], yaw: -174, pitch: -20, fov: 58, roll: 0 },
+  { p: [8.85, 1.5, -5.9], yaw: -136, pitch: -15, fov: 52, roll: 0 },
+  { p: [8.65, 1.5, -1.0], yaw: 72, pitch: -17, fov: 50, roll: 0 },
+  { p: [5.75, 1.5, -0.5], yaw: -98, pitch: -10, fov: 58, roll: 0 },
+  // bathroom: from the door, then the stills of sink, bath, lavatory and window, door wall
+  { p: [7.45, 1.6, -4.1], yaw: 32, pitch: -20, fov: 62, roll: 0 },
+  { p: [6.95, 1.38, -5.1], yaw: 41, pitch: -20, fov: 45, roll: 0 },
+  { p: [5.98, 1.58, -6.0], yaw: -8, pitch: -55, fov: 50, roll: 5 },
+  { p: [6.42, 1.12, -4.5], yaw: 150, pitch: -44, fov: 40, roll: 0 },
+  { p: [7.1, 1.62, -6.3], yaw: 0, pitch: 0, fov: 45, roll: 0 },
+  { p: [6.9, 1.4, -5.6], yaw: 172, pitch: 8, fov: 62, roll: 0 },
+  // out of doors: from the landing ahead and right, the truck, round the corner, the drive,
+  // gate and bins, back up the path, the washing, the house
+  { p: [8.9, 1.5, -7.3], yaw: -11, pitch: -11, fov: 60, roll: 0 },
+  { p: [9.05, 1.4, -8.45], yaw: -50, pitch: -20, fov: 56, roll: 0 },
+  { p: [9.75, 1.0, -8.95], yaw: -95, pitch: -7, fov: 52, roll: 0 },
+  { p: [12.0, 0.95, -7.7], yaw: -176, pitch: -10, fov: 56, roll: 0 },
+  { p: [13.0, 0.9, -1.6], yaw: 172, pitch: -8, fov: 56, roll: 0 },
+  { p: [13.7, 0.95, 8.6], yaw: 150, pitch: -10, fov: 56, roll: 0 },
+  { p: [12.5, 1.1, -4.9], yaw: 26, pitch: -13, fov: 56, roll: 0 },
+  { p: [10.9, 0.95, -10.4], yaw: 52, pitch: -10, fov: 58, roll: 0 },
+  { p: [17.6, 0.9, 3.4], yaw: 62, pitch: 3, fov: 66, roll: 0 },
+];
+// Keys that step through a run of those views.
+export const TOURS = { KeyK: [12, 20], KeyP: [20, 26], KeyB: [26, 32], KeyO: [32, 41] };
+const rad = THREE.MathUtils.degToRad;
+
+export class HandheldCamera {
+  constructor(camera, dom, doors) {
+    this.camera = camera;
+    this.doors = doors;
+    this.dom = dom;
+    this.pos = new THREE.Vector3();
+    this.vel = new THREE.Vector3();
+    this.look = new THREE.Vector2(); // yaw, pitch as filmed
+    this.aim = new THREE.Vector2(); // yaw, pitch as requested
+    this.keys = new Set();
+    this.walk = new THREE.Vector2();
+    this.t = 0;
+    this.go(3);
+    this.listen();
+  }
+
+  go(i) {
+    const v = VIEWS[i];
+    this.pos.fromArray(v.p);
+    this.vel.set(0, 0, 0);
+    this.aim.set(rad(v.yaw), rad(v.pitch));
+    this.look.copy(this.aim);
+    this.floor = underfoot(this.pos);
+    this.roll = rad(v.roll);
+    this.fov = this.zoom = v.fov;
+  }
+
+  turn(dx, dy) {
+    const k = 0.0022 * (this.zoom / 50);
+    this.aim.x -= dx * k;
+    this.aim.y = THREE.MathUtils.clamp(this.aim.y - dy * k, -1.45, 1.45);
+    this.touched?.();
+  }
+
+  listen() {
+    const { dom, keys } = this;
+    const typing = (e) => e.metaKey || e.ctrlKey || e.altKey;
+    addEventListener('keydown', (e) => { if (!typing(e)) { keys.add(e.code); if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); this.touched?.(); } });
+    addEventListener('keyup', (e) => keys.delete(e.code));
+    addEventListener('blur', () => keys.clear());
+    dom.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom = THREE.MathUtils.clamp(this.zoom * Math.exp(e.deltaY * 0.0012), 14, 75); }, { passive: false });
+    // mouse: click captures the pointer, dragging works without capture
+    const touches = new Map();
+    let moved = 0;
+    dom.addEventListener('pointerdown', (e) => { if (document.pointerLockElement === dom) return; moved = 0; touches.set(e.pointerId, [e.clientX, e.clientY]); dom.setPointerCapture(e.pointerId); });
+    dom.addEventListener('pointermove', (e) => {
+      if (document.pointerLockElement === dom) { this.turn(e.movementX, e.movementY); return; }
+      const last = touches.get(e.pointerId);
+      if (!last) return;
+      const dx = e.clientX - last[0], dy = e.clientY - last[1];
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (touches.size > 1) this.walk.set(THREE.MathUtils.clamp(this.walk.x + dx * 0.012, -1, 1), THREE.MathUtils.clamp(this.walk.y - dy * 0.012, -1, 1));
+      else this.turn(-dx * 1.6, -dy * 1.6);
+    });
+    const up = (e) => { if (touches.delete(e.pointerId) && e.type === 'pointerup' && e.pointerType === 'mouse' && moved < 4) dom.requestPointerLock?.()?.catch?.(() => {}); if (touches.size < 2) this.walk.set(0, 0); };
+    dom.addEventListener('pointerup', up);
+    dom.addEventListener('pointercancel', up);
+  }
+
+  update(dt) {
+    const k = (...c) => (c.some((x) => this.keys.has(x)) ? 1 : 0);
+    const fwd = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + this.walk.y, side = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + this.walk.x;
+    const lift = k('KeyE', 'Space') - k('KeyQ', 'KeyC');
+    const speed = k('ShiftLeft', 'ShiftRight') ? 2.6 : 1.25;
+    const s = Math.sin(this.look.x), c = Math.cos(this.look.x);
+    const want = new THREE.Vector3(-s * fwd + c * side, 0, -c * fwd - s * side);
+    if (want.lengthSq() > 1) want.normalize();
+    want.y = lift * 0.6;
+    this.vel.lerp(want.multiplyScalar(speed), 1 - Math.exp(-dt * 7));
+    // slide along obstacles one axis at a time; if a preset starts inside one, or a
+    // door swings onto the camera, let it out
+    const low = this.floor + 0.2, high = this.floor + (within(this.pos, ZONES) ? H - 0.14 : 3.4);
+    const astray = (p) => p.y < low || p.y > high || !(within(p, ZONES) || within(p, YARD));
+    const checks = [astray, inSolid, ...this.doors.map((d) => (p) => d.hit(p, R))].filter((f) => !f(this.pos));
+    for (const a of ['x', 'y', 'z']) {
+      const old = this.pos[a];
+      this.pos[a] += this.vel[a] * dt;
+      if (checks.some((f) => f(this.pos))) { this.pos[a] = old; this.vel[a] = 0; }
+    }
+
+    // up and down steps
+    const rise = (underfoot(this.pos) - this.floor) * (1 - Math.exp(-dt * 8));
+    this.floor += rise; this.pos.y += rise;
+
+    // the hand lags behind and never holds quite still
+    this.look.lerp(this.aim, 1 - Math.exp(-dt * 13));
+    this.fov += (this.zoom - this.fov) * (1 - Math.exp(-dt * 6));
+    const pace = Math.hypot(this.vel.x, this.vel.z);
+    if (pace > 0.05 || Math.abs(this.roll) < 1e-4) this.roll *= Math.exp(-dt * 0.8);
+    this.t += dt;
+    this.step = (this.step ?? 0) + pace * dt * 5.4;
+    const t = this.t, w = (a, b, d) => Math.sin(t * a) * 0.5 + Math.sin(t * b + 1.3) * 0.32 + Math.sin(t * d + 4.1) * 0.18;
+    const shake = 0.0042 * (this.fov / 45) + pace * 0.004;
+    const cam = this.camera, bob = Math.min(1, pace);
+    cam.position.set(this.pos.x + w(0.7, 1.9, 3.3) * 0.006, this.pos.y + w(0.9, 1.7, 4.1) * 0.006 + Math.abs(Math.sin(this.step)) * 0.022 * bob, this.pos.z);
+    cam.rotation.set(this.look.y + w(1.1, 2.7, 6.3) * shake + Math.sin(this.step * 2) * 0.006 * bob, this.look.x + w(0.8, 2.3, 5.7) * shake, this.roll + w(0.6, 1.3, 3.9) * 0.007 + Math.sin(this.step) * 0.008 * bob, 'YXZ');
+    if (Math.abs(cam.fov - this.fov) > 1e-3) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    cam.updateMatrixWorld();
+  }
+}

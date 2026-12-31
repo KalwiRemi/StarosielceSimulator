@@ -1,0 +1,188 @@
+// Surfaces of the yard, painted on canvases like those indoors.
+import { rng, make, fill, speckle, blotches, grain, soften } from '../room/textures.js';
+
+// The patch of land that groundTint covers: x0, x1, z0, z1.
+export const LAND = [-14, 32, -34, 26];
+
+// What the ground is made of, seen from above: the grey concrete path past the steps, the
+// gravel drive along the house, dry grass and trodden earth.
+export const groundTint = () => make(1380, 1800, (g, w, h) => {
+  const r = rng(801), [x0, x1, z0, z1] = LAND, X = (x) => ((x - x0) / (x1 - x0)) * w, Z = (z) => ((z - z0) / (z1 - z0)) * h, m = w / (x1 - x0);
+  fill(g, '#756c5c', w, h);
+  const patch = (color, pts, blur) => { g.save(); g.filter = `blur(${blur}px)`; g.fillStyle = color; g.beginPath(); for (const [x, z] of pts) g.lineTo(X(x), Z(z)); g.fill(); g.restore(); };
+  const dabs = (n, colors, [a, b, c, d], size, alpha) => { for (let i = 0; i < n; i++) { g.globalAlpha = alpha * (0.3 + r() * 0.7); g.fillStyle = colors[(r() * colors.length) | 0]; const s = size * m * (0.3 + r()); g.beginPath(); g.ellipse(X(a + r() * (b - a)), Z(c + r() * (d - c)), s, s * (0.4 + r() * 0.6), r() * 3, 0, 7); g.fill(); } g.globalAlpha = 1; };
+  patch('#8a7f58', [[-14, -34], [10, -34], [9.4, -11.5], [6.6, -10.2], [-14, -8]], 12);
+  dabs(900, ['#a39669', '#7d7747', '#5f6f35', '#6b5d42', '#b5a77d'], [-14, 9.4, -34, -10], 0.35, 0.5);
+  dabs(60, ['#54702c', '#4d6a2a'], [5, 11, -21, -14], 0.4, 0.6);
+  patch('#6d7045', [[-14, 4.8], [10.8, 4.8], [10.8, 14], [-14, 14]], 10);
+  dabs(700, ['#7f7f4a', '#5c6a34', '#8b7f58', '#6d6038'], [-14, 11, 4.8, 14], 0.3, 0.5);
+  patch('#7a7a7b', [[7.2, -9.2], [12.6, -8.6], [12.3, -14], [11.6, -21], [9.9, -21], [9.8, -12], [7.2, -10.8]], 7);
+  patch('#5d564c', [[12.4, -14], [19.2, -14], [19.2, -4], [13.4, -4], [12.2, -9]], 12);
+  patch('#a99c86', [[11.1, -8.2], [13.4, -7.4], [14, -3.5], [19.2, -2], [19.2, 14.6], [11, 14.6], [11, 5]], 14);
+  dabs(500, ['#c0b39c', '#93866f', '#b7aa93', '#7f745f'], [11, 19.2, -8, 14.4], 0.35, 0.35);
+  for (const x of [14.6, 16.2]) patch('rgba(196,184,162,.8)', [[x - 0.3, -2], [x + 0.3, -2], [x + 0.5, 14.4], [x - 0.1, 14.4]], 9);
+  dabs(260, ['#7f7e48', '#6a6f3a', '#857a52'], [13.1, 14.3, -1, 12], 0.22, 0.6);
+  dabs(200, ['#7f7e48', '#6a6f3a'], [15.1, 15.7, 0, 12], 0.2, 0.5);
+  dabs(900, ['#4b4338', '#8d7f69', '#3b352d', '#a08f74'], [6.5, 19, -21, -8], 0.06, 0.7);
+  dabs(1500, ['#4b4338', '#8d7f69', '#c8bda8'], [11, 19, -8, 14], 0.045, 0.6);
+  patch('#8c8259', [[-14, 20.8], [32, 20.8], [32, 26], [-14, 26]], 4);
+  dabs(500, ['#a79a6c', '#6f6d3c', '#74694b'], [-14, 32, 20.8, 26], 0.4, 0.5);
+  soften(g, w, h, 1.4);
+});
+
+// Close-up grit to multiply that with: mid grey stands for no change.
+export const grit = () => make(1024, 1024, (g, w, h) => {
+  const r = rng(803);
+  fill(g, '#828282', w, h);
+  blotches(g, w, h, r, 40, '#a0a0a0', [40, 160], 0.4); blotches(g, w, h, r, 40, '#5c5c5c', [30, 140], 0.4);
+  speckle(g, w, h, r, 9000, ['#3c3c3c', '#c8c8c8', '#6a6a6a', '#e6e6e6'], [1, 4], 0.4);
+  for (let i = 0; i < 900; i++) { const x = r() * w, y = r() * h, s = 2 + r() ** 3 * 12, v = 90 + r() * 120; g.fillStyle = 'rgba(30,30,30,.5)'; g.beginPath(); g.ellipse(x + 1.5, y + 1.5, s, s * 0.75, i, 0, 7); g.fill(); g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(x, y, s, s * 0.7, i, 0, 7); g.fill(); }
+}, { repeat: true, data: true });
+
+export const cobbles = () => make(1024, 1024, (g, w, h) => {
+  const r = rng(805), n = 16, s = w / n;
+  fill(g, '#5a5148', w, h);
+  for (let j = 0; j < n; j++) for (let i = 0; i <= n; i++) {
+    const x = (i + (j % 2) * 0.5) * s, y = (j + 0.5) * s, v = r() * 46, d = 3 + r() * 5;
+    g.fillStyle = `rgb(${142 + v},${130 + v * 0.95},${120 + v * 0.9})`;
+    for (const k of [0, -w]) { g.beginPath(); g.roundRect(x - s / 2 + d + k, y - s / 2 + d, s - d * 2, s - d * 2, 12); g.fill(); }
+  }
+  speckle(g, w, h, r, 5000, ['#3d372f', '#d8ccba'], [1, 3], 0.25);
+  blotches(g, w, h, r, 14, '#3f382e', [60, 240], 0.3);
+}, { repeat: true });
+
+export const plaster = (base, stain, seed) => make(1024, 512, (g, w, h) => {
+  const r = rng(seed);
+  fill(g, base, w, h);
+  blotches(g, w, h, r, 34, stain, [40, 220], 0.35); blotches(g, w, h, r, 20, '#ffffff', [30, 150], 0.12);
+  for (let i = 0; i < 50; i++) { g.strokeStyle = `rgba(40,36,34,${0.1 + r() * 0.25})`; g.lineWidth = 0.6 + r(); g.beginPath(); let x = r() * w, y = r() * h; for (let k = 0; k < 9; k++) { g.lineTo(x, y); x += (r() - 0.5) * 34; y += r() * 26; } g.stroke(); }
+  const d = g.createLinearGradient(0, h * 0.6, 0, h); d.addColorStop(0, 'rgba(50,46,40,0)'); d.addColorStop(1, 'rgba(50,46,40,.55)'); g.fillStyle = d; g.fillRect(0, 0, w, h);
+  speckle(g, w, h, r, 1800, ['#3a3632', '#f3f0e8'], [1, 3], 0.18);
+}, { repeat: true });
+
+// Half a metre of painted sheet iron, ribs upright.
+export const ribs = (light, mid, dark, seed) => make(512, 512, (g, w, h) => {
+  const r = rng(seed), n = 6, b = w / n;
+  for (let i = 0; i < n; i++) { const d = g.createLinearGradient(i * b, 0, (i + 1) * b, 0); d.addColorStop(0, dark); d.addColorStop(0.18, mid); d.addColorStop(0.45, light); d.addColorStop(0.8, mid); d.addColorStop(1, dark); g.fillStyle = d; g.fillRect(i * b, 0, b + 1, h); }
+  blotches(g, w, h, r, 8, dark, [50, 200], 0.3);
+}, { repeat: true });
+
+// Lapped boards lying level, eight to the metre.
+export const lapBoards = () => make(1024, 1024, (g, w, h) => {
+  const r = rng(807), n = 8, b = h / n;
+  for (let i = 0; i < n; i++) { const v = r() * 20; g.fillStyle = `rgb(${134 + v},${50 + v * 0.6},${46 + v * 0.5})`; g.fillRect(0, i * b, w, b + 1); }
+  grain(g, w, h, r, 160, '#4a1614', 0.25, false);
+  blotches(g, w, h, r, 14, '#c98270', [50, 190], 0.18); blotches(g, w, h, r, 10, '#4c1a18', [50, 190], 0.25);
+  for (let i = 0; i < n; i++) { const d = g.createLinearGradient(0, i * b, 0, i * b + 22); d.addColorStop(0, 'rgba(22,6,6,.85)'); d.addColorStop(1, 'rgba(22,6,6,0)'); g.fillStyle = d; g.fillRect(0, i * b, w, 22); g.fillStyle = 'rgba(232,150,134,.35)'; g.fillRect(0, (i + 1) * b - 5, w, 4); }
+}, { repeat: true });
+
+export const roofing = () => make(512, 512, (g, w, h) => {
+  const r = rng(809);
+  fill(g, '#57524d', w, h);
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 9; i++) { const v = r() * 26; g.fillStyle = `rgb(${76 + v},${71 + v},${66 + v})`; g.fillRect((i - (j % 2) * 0.5) * 64 + 2, j * 64, 60, 58); }
+  blotches(g, w, h, r, 14, '#6c7048', [30, 110], 0.35);
+}, { repeat: true });
+
+export const tarpaulin = () => make(1024, 512, (g, w, h) => {
+  const r = rng(811);
+  fill(g, '#2f8375', w, h);
+  blotches(g, w, h, r, 26, '#62b3a2', [40, 220], 0.35); blotches(g, w, h, r, 26, '#124c44', [40, 200], 0.4);
+  for (let i = 0; i < 60; i++) { g.strokeStyle = r() < 0.5 ? 'rgba(160,220,206,.13)' : 'rgba(8,44,40,.22)'; g.lineWidth = 2 + r() * 7; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 90, y + 70, x + (r() - 0.5) * 140, y + 100 + r() * 170); g.stroke(); }
+  for (const x of [0.33, 0.66]) { g.fillStyle = 'rgba(10,50,44,.5)'; g.fillRect(w * x, 0, 4, h); }
+  soften(g, w, h, 1.6);
+});
+
+// One frond of yew or thuja on a clear ground.
+export const sprig = () => make(256, 256, (g, w, h) => {
+  const r = rng(813);
+  g.lineCap = 'round';
+  const shoot = (x, y, a, len, level) => {
+    const n = level ? 8 : 8;
+    for (let i = 0; i < n; i++) {
+      const q = len / n, nx = x + Math.cos(a) * q, ny = y + Math.sin(a) * q;
+      g.strokeStyle = level ? '#8f8f8f' : '#5c5548'; g.lineWidth = level ? 2.5 : 4; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+      if (!level) for (const s of [-1, 1]) shoot(nx, ny, a + s * (0.7 + r() * 0.3), len * (0.46 - i * 0.03), 1);
+      else for (const s of [-1, 1]) { const v = 120 + r() * 135; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 4; g.beginPath(); g.moveTo(nx, ny); g.lineTo(nx + Math.cos(a + s * 0.9) * 10, ny + Math.sin(a + s * 0.9) * 10); g.stroke(); }
+      x = nx; y = ny; a += (r() - 0.5) * 0.12;
+    }
+  };
+  shoot(w / 2, h - 8, -Math.PI / 2, h * 0.86, 0);
+});
+
+export const blades = () => make(256, 256, (g, w, h) => {
+  const r = rng(815);
+  g.lineCap = 'round';
+  for (let i = 0; i < 30; i++) { const x = w * (0.2 + r() * 0.6), v = 130 + r() * 125, l = (r() - 0.5) * 200; g.strokeStyle = `rgb(${v},${v},${v * 0.92})`; g.lineWidth = 2 + r() * 3.5; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + l * 0.2, h * 0.5, x + l, h * (0.05 + r() * 0.55)); g.stroke(); }
+});
+
+export const wire = () => make(256, 256, (g, w, h) => {
+  g.strokeStyle = '#8d918f'; g.lineWidth = 5;
+  for (let i = -8; i < 16; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32 + h, h); g.moveTo(i * 32, 0); g.lineTo(i * 32 - h, h); g.stroke(); }
+}, { repeat: true });
+
+// Dark blue fleece blanket: pale swirls and a red border along its hanging edge.
+export const blanket = () => make(512, 512, (g, w, h) => {
+  const r = rng(817);
+  fill(g, '#1f3054', w, h);
+  blotches(g, w, h, r, 14, '#0c1226', [40, 140], 0.7);
+  for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(${130 + r() * 90},${150 + r() * 80},${190 + r() * 60},${0.25 + r() * 0.4})`; g.lineWidth = 3 + r() * 10; g.beginPath(); g.arc(w * (0.25 + r() * 0.5), h * (0.1 + r() * 0.5), 40 + r() * 170, r() * 6, r() * 6 + 1.6); g.stroke(); }
+  g.fillStyle = '#c8261f'; g.fillRect(0, h * 0.87, w, h * 0.13);
+  soften(g, w, h, 2);
+}, { repeat: true });
+
+// Label on the waste bins.
+export const binLabel = (bio) => make(256, 512, (g, w, h) => {
+  fill(g, bio ? '#8a4b22' : '#3c4045', w, h);
+  g.fillStyle = '#2f74c4'; g.fillRect(0, 0, w, h * 0.36);
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = '600 62px Helvetica'; g.fillText('KOMA', w / 2, h * 0.23);
+  g.font = '600 32px Helvetica'; g.fillText(bio ? 'BIO' : 'ZMIESZANE', w / 2, h * 0.46);
+  g.font = '18px Helvetica'; g.fillText(bio ? 'ODPADY KUCHENNE' : 'ODPADY KOMUNALNE', w / 2, h * 0.53);
+  g.beginPath(); g.arc(w / 2, h * 0.75, 52, 0, 7); g.fill();
+  g.fillStyle = bio ? '#8a4b22' : '#3c4045'; g.beginPath(); g.ellipse(w / 2, h * 0.76, 18, 30, 0, 0, 7); g.fill();
+});
+
+// Glass seen from outside: sky in the upper panes, a net curtain behind.
+export const streetGlass = (seed) => make(256, 256, (g, w, h) => {
+  const r = rng(seed), d = g.createLinearGradient(0, 0, w * 0.4, h);
+  d.addColorStop(0, '#9fb4cc'); d.addColorStop(0.45, '#64748a'); d.addColorStop(1, '#2d343d');
+  g.fillStyle = d; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(226,230,232,${r() * 0.3})`; g.fillRect(r() * w, 0, 4 + r() * 12, h * (0.7 + r() * 0.3)); }
+});
+
+// White at the skyline, blue overhead, whitest around the sun. `u` and `v` say where that is.
+export const sky = (u, v) => make(1024, 512, (g, w, h) => {
+  const d = g.createLinearGradient(0, 0, 0, h * 0.52);
+  d.addColorStop(0, '#6d9ce6'); d.addColorStop(0.45, '#a9c6f3'); d.addColorStop(0.8, '#e2ecfb'); d.addColorStop(1, '#f7f9fc');
+  fill(g, '#9a958a', w, h);
+  g.fillStyle = d; g.fillRect(0, 0, w, h * 0.52);
+  for (const k of [-w, 0, w]) { const x = u * w + k, y = v * h, s = g.createRadialGradient(x, y, 0, x, y, w * 0.3); s.addColorStop(0, 'rgba(255,253,246,1)'); s.addColorStop(0.3, 'rgba(255,253,246,.7)'); s.addColorStop(1, 'rgba(255,253,246,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h * 0.52); }
+});
+
+// Leafless woods and low hills along the horizon, all the way round.
+export const skyline = () => make(4096, 256, (g, w, h) => {
+  const r = rng(819);
+  g.beginPath(); g.moveTo(0, h);
+  for (let x = 0; x <= w; x += 8) { const a = (x / w) * Math.PI * 2; g.lineTo(x, h * (0.72 + Math.sin(a * 3) * 0.07 + Math.sin(a * 7 + 1) * 0.04) - r() * 5); }
+  g.lineTo(w, h); g.fillStyle = '#8d929a'; g.fill();
+  for (let i = 0; i < 2600; i++) { const x = r() * w, t = h * (0.2 + r() * 0.5), v = 70 + r() * 50; g.strokeStyle = `rgba(${v + 14},${v + 4},${v - 4},.55)`; g.lineWidth = 0.8 + r() * 1.4; g.beginPath(); g.moveTo(x, h); g.lineTo(x + (r() - 0.5) * 10, t); g.stroke(); for (let k = 0; k < 4; k++) { const y = t + (h - t) * r() * 0.6; g.beginPath(); g.moveTo(x, y + 14); g.lineTo(x + (r() - 0.5) * 34, y - 12); g.stroke(); } }
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${50 + r() * 30},${62 + r() * 30},${44 + r() * 16},.8)`; const x = r() * w, s = 8 + r() * 22; g.beginPath(); g.ellipse(x, h * 0.86, s, s * 1.5, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#6f6a58'; g.fillRect(0, h * 0.93, w, h);
+}, { repeat: true });
+
+
+// Cracked bark, near white so that a tint gives it its colour. One metre square.
+export const bark = () => make(512, 512, (g, w, h) => {
+  const r = rng(821);
+  fill(g, '#cfc8bf', w, h);
+  blotches(g, w, h, r, 30, '#8d867c', [30, 120], 0.5);
+  g.lineCap = 'round';
+  for (let i = 0; i < 420; i++) { let x = r() * w, y = r() * h; const v = r() < 0.7; g.strokeStyle = v ? `rgba(58,50,44,${0.15 + r() * 0.35})` : `rgba(255,250,240,${0.2 + r() * 0.3})`; g.lineWidth = 2 + r() * 6; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 3; k++) { x += (r() - 0.5) * 22; y += 12 + r() * 26; g.lineTo(x, y); } g.stroke(); }
+}, { repeat: true });
+
+// Rough field stones bedded in mortar.
+export const stones = () => make(1024, 512, (g, w, h) => {
+  const r = rng(823);
+  fill(g, '#8b8272', w, h);
+  for (let j = 0; j < 4; j++) for (let x = -40, y = j * h / 4; x < w;) { const l = 90 + r() * 110, v = r() * 50, q = h / 4; g.fillStyle = `rgb(${120 + v},${110 + v * 0.95},${94 + v * 0.85})`; g.beginPath(); g.roundRect(x + 6, y + 6 + r() * 5, l - 12, q - 14, 26); g.fill(); g.fillStyle = 'rgba(40,34,28,.35)'; g.fillRect(x + 16, y + q - 14, l - 34, 5); x += l; }
+  speckle(g, w, h, r, 5000, ['#4f483d', '#d5cbb6'], [1, 4], 0.25);
+}, { repeat: true });
