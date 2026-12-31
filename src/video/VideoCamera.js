@@ -66,6 +66,13 @@ export class VideoCamera {
     this.viewProj = new THREE.Matrix4();
   }
 
+  // Have every pass's shader compiled, without drawing a frame.
+  rehearse(ahead, camera) {
+    ahead.rehearse(() => { this.capture([], camera); this.present(); });
+    this.frame = 0;
+    this.reset();
+  }
+
   // Forget history, as a scene cut would. The next frame is a keyframe.
   reset() { this.cut = true; }
 

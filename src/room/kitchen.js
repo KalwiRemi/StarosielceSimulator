@@ -13,7 +13,7 @@ import { DOOR, H, K, KITCHEN_LAMP, plane, strip } from './shell.js';
 import { box, rbox, cyl, lathe, cable, mesh, mat, texMat, glassMat, group, at, surface, heap, crumple, framed, n3 } from './shapes.js';
 
 const WX = K.x1 - K.x0, DZ = K.z1 - K.z0, MX = (K.x0 + K.x1) / 2, MZ = (K.z0 + K.z1) / 2;
-const PANE = { z0: -1.22, z1: -0.42, y0: 1.02, y1: 2.2 }; // window opening in the west wall
+export const PANE = { z0: -1.22, z1: -0.42, y0: 1.02, y1: 2.2 }; // window opening in the west wall
 const [BD0, BD1] = BACK_DOOR.gap.map((z) => z - K.z0); // way through to the hall in the east wall
 const TOP = 0.88, BACK = K.z0; // worktop height, wall behind it
 
@@ -281,6 +281,6 @@ export function buildKitchen() {
   lamp.traverse((o) => { o.userData.noShadow = true; });
   const hung = doors();
   const root = group(shell(daylight), hung, units(), worktopClutter(), windowTable(), chairs(), cornerHeap(), floorClutter(), buildEastEnd(), buildCorner(), lamp);
-  root.userData = { glow, daylight, pane: PANE, doors: [hung.userData.toHall] };
+  root.userData = { glow, daylight, doors: [hung.userData.toHall] };
   return root;
 }

@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import * as P from './paint.js';
 import { GROUND, buildHouse } from './house.js';
-import { buildGrounds } from './yard.js';
-import { buildStreet } from './street.js';
+import { GROUNDS } from './yard.js';
+import { STREET } from './street.js';
 import { PORCH_LAMP } from '../room/porch.js';
+import { alike } from '../video/ahead.js';
 
 const SUN = new THREE.Vector3(0.62, 0.6, 0.5).normalize(); // towards it: low, in the south-east
 const MOODS = {
@@ -15,26 +16,10 @@ const MOODS = {
 };
 
 export class Outside {
-  constructor(renderer) {
-    this.renderer = renderer;
+  constructor(renderer, pmrem) {
+    Object.assign(this, { renderer, pmrem });
     const scene = (this.scene = new THREE.Scene());
-    const grounds = buildGrounds(), street = buildStreet();
-    grounds.position.y = street.position.y = GROUND;
-    scene.add(buildHouse(), grounds, street);
-    const u = Math.atan2(SUN.z, -SUN.x) / (Math.PI * 2) + 0.5;
-    this.dome = new THREE.Mesh(new THREE.SphereGeometry(116, 48, 24), new THREE.MeshBasicMaterial({ map: P.sky(u, Math.acos(SUN.y) / Math.PI), side: THREE.BackSide, depthWrite: false, fog: false }));
-    this.horizon = new THREE.Mesh(new THREE.CylinderGeometry(105, 105, 13, 64, 1, true), new THREE.MeshBasicMaterial({ map: P.skyline(), side: THREE.BackSide, transparent: true, depthWrite: false, fog: false }));
-    this.horizon.position.set(9, GROUND + 5.6, -4); this.horizon.material.map.repeat.x = 3;
-    this.dome.position.set(9, 0, -4); this.dome.renderOrder = -2; this.horizon.renderOrder = -1;
-    scene.add(this.dome, this.horizon);
     scene.fog = new THREE.Fog('#ffffff', 26, 210);
-    scene.updateMatrixWorld(true);
-    scene.traverse((o) => {
-      if (!o.isMesh) return;
-      o.matrixAutoUpdate = false;
-      if (o.material.isMeshBasicMaterial) return;
-      o.receiveShadow = true; o.castShadow = !o.userData.noShadow;
-    });
     const sun = (this.sun = new THREE.DirectionalLight('#fff', 1)), c = sun.shadow.camera;
     sun.target.position.set(9, 0, -3); sun.position.copy(sun.target.position).addScaledVector(SUN, 40);
     sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.autoUpdate = false;
@@ -46,7 +31,30 @@ export class Outside {
     Object.assign(spill.shadow, { autoUpdate: false, bias: -0.0006, normalBias: 0.02, radius: 3 }); spill.shadow.mapSize.set(1024, 1024);
     spill.shadow.camera.near = 0.5; spill.shadow.camera.far = 30;
     scene.add(spill, spill.target);
-    this.pmrem = new THREE.PMREMGenerator(renderer);
+  }
+
+  // Building it is spread over many frames, and so is all that follows.
+  *build() {
+    const { scene } = this, add = (o, y = 0) => {
+      o.position.y += y;
+      scene.add(o);
+      o.updateMatrixWorld(true);
+      o.traverse((m) => {
+        if (!m.isMesh) return;
+        alike(m.material);
+        m.matrixAutoUpdate = false;
+        if (m.material.isMeshBasicMaterial) return;
+        m.receiveShadow = true; m.castShadow = !m.userData.noShadow;
+      });
+    };
+    add(buildHouse()); yield;
+    for (const part of [...GROUNDS, ...STREET]) { add(part(), GROUND); yield; }
+    const u = Math.atan2(SUN.z, -SUN.x) / (Math.PI * 2) + 0.5;
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(116, 48, 24), new THREE.MeshBasicMaterial({ map: P.sky(u, Math.acos(SUN.y) / Math.PI), side: THREE.BackSide, depthWrite: false, fog: false }));
+    this.horizon = new THREE.Mesh(new THREE.CylinderGeometry(105, 105, 13, 64, 1, true), new THREE.MeshBasicMaterial({ map: P.skyline(), side: THREE.BackSide, transparent: true, depthWrite: false, fog: false }));
+    this.horizon.position.set(9, GROUND + 5.6, -4); this.horizon.material.map.repeat.x = 3;
+    this.dome.position.set(9, 0, -4); this.dome.renderOrder = -2; this.horizon.renderOrder = -1;
+    add(this.dome); add(this.horizon);
   }
 
   set(mood) {
@@ -61,21 +69,33 @@ export class Outside {
     scene.add(dome); dome.material.color.copy(seen);
     scene.environment = this.env.texture; scene.environmentIntensity = m.fill;
     this.lamp = m.lamp;
-    sun.shadow.needsUpdate = this.spill.shadow.needsUpdate = true;
+    sun.shadow.needsUpdate = this.spill.shadow.needsUpdate = this.renderer.shadowMap.needsUpdate = true;
   }
 
   // How far the front door stands open, 0 to 1.
   door(t) { this.spill.intensity = this.lamp * t; }
 
+  // Ask for all the shaders. Its lamps are always both on, so one lot does for every mood.
+  compile(ahead, camera) {
+    ahead.rehearse(() => this.set('day')); // for the picture of the sky
+    this.fresh = ahead.compile(this.scene, camera, this.scene);
+  }
+
+  *prime(ahead) { for (const o of this.fresh.splice(0)) { ahead.prime(o, this.scene, ahead.target); yield; } }
+
   // Draw all of it once, shadows too, so that nothing is left to build when the door opens.
-  warm(camera, target) {
-    const { renderer, scene } = this, culled = [];
-    scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-    renderer.shadowMap.needsUpdate = true;
-    renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.shadowMap.needsUpdate = true;
-    for (const o of culled) o.frustumCulled = true;
+  *warm(camera, target) {
+    const { renderer, scene } = this, parts = scene.children.filter((o) => o.isMesh || o.isGroup);
+    const draw = () => { renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); };
+    for (const part of parts) {
+      const culled = [];
+      for (const o of parts) o.visible = o === part;
+      part.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+      draw();
+      for (const o of culled) o.frustumCulled = true;
+      for (const o of parts) o.visible = true;
+      yield;
+    }
+    for (const l of [this.sun, this.spill]) { l.shadow.needsUpdate = renderer.shadowMap.needsUpdate = true; draw(); yield; }
   }
 }

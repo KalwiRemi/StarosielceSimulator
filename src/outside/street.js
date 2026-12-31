@@ -83,4 +83,4 @@ function distance() {
   return g;
 }
 
-export const buildStreet = () => group(gate(), bins(), boundary(), distance());
+export const STREET = [gate, bins, boundary, distance];

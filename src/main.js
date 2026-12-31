@@ -5,13 +5,14 @@ import { buildBed } from './room/bed.js';
 import { buildWallItems } from './room/wallItems.js';
 import { buildClutter } from './room/clutter.js';
 import { buildKitchen } from './room/kitchen.js';
-import { buildHall } from './room/hall.js';
+import { HALL, buildHall } from './room/hall.js';
 import { FRONT, PORCH, buildPorch, buildYard } from './room/porch.js';
 import { buildBathroom } from './room/bathroom.js';
 import { Lighting } from './room/lighting.js';
 import { HOUSE } from './outside/house.js';
 import { Outside } from './outside/index.js';
 import { VideoCamera, CODED } from './video/VideoCamera.js';
+import { Ahead, alike, atOnce, gently, pause } from './video/ahead.js';
 import { HandheldCamera, VIEWS, TOURS } from './controls.js';
 
 const FPS = 25;
@@ -22,56 +23,94 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
 
-const scene = new THREE.Scene();
-const shell = buildShell();
-const kitchen = buildKitchen();
-const hall = buildHall(), porch = buildPorch(), yard = buildYard(), bathroom = buildBathroom();
-hall.userData.hang(kitchen.userData.doors[0]);
-const doors = [kitchen, hall, porch, yard, bathroom].flatMap((r) => r.userData.doors);
-const west = [shell, kitchen, buildFurniture(), buildBed(), buildWallItems(), buildClutter()]; // main room and kitchen
-scene.add(hall, porch, yard, bathroom, ...west);
-scene.updateMatrixWorld(true);
-scene.traverse((o) => {
-  if (!o.isMesh) return;
-  o.matrixAutoUpdate = false;
-  if (o.material.isMeshBasicMaterial || o.userData.noShadow) return;
-  o.receiveShadow = true;
-  o.castShadow = !o.material.transparent || o.material.opacity > 0.8;
-});
+renderer.debug.checkShaderErrors = import.meta.env.DEV;
 
 const camera = new THREE.PerspectiveCamera(45, CODED.w / CODED.h, 0.04, 240);
+const doors = [], farDoors = []; // all there are so far; those beyond the hall
 const hand = new HandheldCamera(camera, canvas, doors);
 const video = new VideoCamera(renderer, { fps: FPS });
-const lighting = new Lighting(renderer, scene, { shell, kitchen, hall, porch, yard, bathroom, west }), outside = new Outside(renderer);
+const ahead = new Ahead(renderer, video.scene);
+const pmrem = new THREE.PMREMGenerator(renderer);
+video.rehearse(ahead, camera);
+const black = ahead.rehearse(() => pmrem.fromScene(new THREE.Scene(), 0.03, 0.05, 20)).texture;
 
-// Doors follow the camera; a jump to another view finds them already open or shut.
-const toHall = kitchen.userData.doors[0], farDoors = [porch, yard, bathroom].flatMap((r) => r.userData.doors);
+const scene = new THREE.Scene();
+const lighting = new Lighting(renderer, scene, pmrem, black), outside = new Outside(renderer, pmrem);
+const FIRST = { west: true, hall: true, east: false }; // what is lit before the rest is there
+
+// Put rooms into the scene, and have their shaders compiled while the next ones are built.
+async function furnish(rooms, sets) {
+  const groups = [...new Set([...(rooms.west ?? []), ...Object.values(rooms).flat()])];
+  for (const g of groups) {
+    scene.add(g);
+    g.updateMatrixWorld(true);
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      alike(o.material);
+      o.matrixAutoUpdate = false;
+      if (o.material.isMeshBasicMaterial || o.userData.noShadow) return;
+      o.receiveShadow = true;
+      o.castShadow = !o.material.transparent || o.material.opacity > 0.8;
+    });
+  }
+  lighting.add(rooms);
+  await gently(lighting.compile(ahead, camera, 'day', groups, sets));
+}
+
+// Doors follow the camera; a jump to another view finds them already open or shut. Until
+// the rest of the house is there, only the one to the hall opens.
+let toHall, scenes = [scene];
 const ajar = (d) => d.t > 0;
-let scenes = [scene];
 function moveDoors(dt) {
-  for (const d of doors) if (d.update(hand.pos, dt)) lighting.touch(d.lights);
+  const whole = stage >= WHOLE;
+  for (const d of whole ? doors : [toHall]) if (d.update(hand.pos, dt)) lighting.touch(d.lights);
+  if (!whole) return lighting.show(FIRST);
   const { x, z } = hand.pos, out = z < FRONT.out || z > HOUSE.z1 || x > HOUSE.x1, west = !out && (x < 5.1 || ajar(toHall));
   lighting.show({ west, hall: true, east: !west || farDoors.some(ajar) });
-  porch.userData.glare.visible = !out;
-  outside.door(yard.userData.doors[0].t);
+  lighting.porch.userData.glare.visible = !out;
+  outside.door(farDoors[1].t);
   // the yard is only drawn where it can be seen
   const inPorch = x > PORCH.x0 - 0.1 && z < PORCH.z1;
   scenes = out || inPorch || farDoors.slice(0, 2).some(ajar) ? [outside.scene, scene] : [scene];
 }
 
-function setMood(mood) {
-  const { balance, exposure } = lighting.set(mood);
-  outside.set(mood);
-  lighting.warm(camera, video.scene);
-  outside.warm(camera, video.scene);
+// The main room, kitchen and hall come first, then the rest of the house and the yard, then
+// the shaders for the night. Whatever is asked for too early waits, under the loading sign.
+const ROOMS = 1, WHOLE = 2, NIGHT = 3;
+let stage = 0;
+const asked = { view: null, mood: null }, loading = document.querySelector('#loading');
+const sign = () => loading.classList.toggle('hidden', stage >= ROOMS && asked.view === null && asked.mood === null);
+function reach(s) {
+  stage = s;
+  if (asked.view !== null) goTo(asked.view);
+  if (asked.mood) setMood(asked.mood);
+  sign();
+}
+
+function expose({ balance, exposure }) {
   video.pass.lens.uniforms.uBalance.value.fromArray(balance);
   video.pass.exposure.uniforms.uKeyLevel.value = exposure;
   video.reset();
 }
-setMood('day');
+
+function setMood(mood) {
+  const same = mood === lighting.mood, wait = !same && stage < NIGHT;
+  asked.mood = wait ? mood : null;
+  sign();
+  if (wait || same) return;
+  const m = lighting.paint(mood);
+  outside.set(mood);
+  atOnce(lighting.bounce());
+  atOnce(lighting.warm(camera, video.scene));
+  expose(m);
+}
 
 const turn = {};
 function goTo(i) {
+  const [x, , z] = VIEWS[i].p, wait = stage < (x < 5.1 || (x < HALL.x1 && z > HALL.z0) ? ROOMS : WHOLE);
+  asked.view = wait ? i : null;
+  sign();
+  if (wait) return;
   hand.go(i);
   moveDoors(1);
   video.reset();
@@ -86,7 +125,7 @@ addEventListener('keydown', (e) => {
     turn[e.code] = (n + 1) % (b - a);
     goTo(a + n);
   }
-  if (e.code === 'KeyL') setMood(lighting.mood === 'day' ? 'night' : 'day');
+  if (e.code === 'KeyL') setMood((asked.mood ?? lighting.mood ?? 'day') === 'day' ? 'night' : 'day');
   if (e.code === 'KeyV') video.raw = !video.raw;
   if (e.code === 'KeyH') help.classList.toggle('hidden');
 });
@@ -103,6 +142,19 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+const shell = buildShell();
+await furnish({ west: [shell], shell }, [FIRST]);
+const kitchen = buildKitchen(), hall = buildHall();
+toHall = kitchen.userData.doors[0];
+hall.userData.hang(toHall);
+await furnish({ west: [kitchen], kitchen, hall }, [FIRST]);
+for (const build of [buildFurniture, buildBed, buildWallItems, buildClutter]) await furnish({ west: [build()] }, [FIRST]);
+doors.push(toHall, ...hall.userData.doors);
+await ahead.ready();
+expose(lighting.paint('day'));
+atOnce(lighting.bounce()); // which draws all there is
+lighting.fresh = [];
+
 let last = performance.now(), due = 0;
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000);
@@ -117,5 +169,34 @@ renderer.setAnimationLoop((now) => {
   }
   video.present();
 });
+reach(ROOMS);
 
-if (import.meta.env.DEV) Object.assign(window, { room: { THREE, scene, outside, frame: () => video.capture(scenes, camera), camera, hand, video, lighting, renderer, doors, goTo, setMood } });
+async function theRest() {
+  const porch = buildPorch(); await pause();
+  const yard = buildYard(); await pause();
+  const bathroom = buildBathroom(); await pause();
+  await furnish({ porch, yard, bathroom });
+  await gently(lighting.compile(ahead, camera, 'day', [...lighting.west, hall]));
+  await gently(outside.build());
+  outside.compile(ahead, camera);
+  await ahead.ready();
+  await gently(lighting.prime(ahead));
+  await gently(outside.prime(ahead));
+  lighting.paint('day');
+  await gently(lighting.shadows(video.scene));
+  await gently(lighting.bounce());
+  await gently(lighting.warm(camera, video.scene));
+  outside.set('day');
+  await gently(outside.warm(camera, video.scene));
+  farDoors.push(...[porch, yard, bathroom].flatMap((r) => r.userData.doors));
+  doors.push(...farDoors);
+  lighting.open();
+  reach(WHOLE);
+  await gently(lighting.compile(ahead, camera, 'night'));
+  await ahead.ready();
+  await gently(lighting.prime(ahead));
+  reach(NIGHT);
+}
+const ready = theRest();
+
+if (import.meta.env.DEV) Object.assign(window, { room: { THREE, scene, outside, frame: () => video.capture(scenes, camera), camera, hand, video, lighting, renderer, doors, goTo, setMood, ready, stage: () => stage } });

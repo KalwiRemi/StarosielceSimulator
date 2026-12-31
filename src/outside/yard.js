@@ -203,4 +203,4 @@ function beyond() {
   return g;
 }
 
-export const buildGrounds = () => group(ground(), timberYard(), washing(), shed(), rubbish(), eastSide(), eastFence(), growing(), beyond());
+export const GROUNDS = [ground, timberYard, washing, shed, rubbish, eastSide, eastFence, growing, beyond];
