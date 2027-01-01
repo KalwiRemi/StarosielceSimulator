@@ -1,4 +1,4 @@
-// North-east corner of the kitchen, from the video stills: a second closed door,
+// North-east corner of the kitchen, from the video stills: the door to the gabinet,
 // scroll-patterned wallpaper, and the junk stacked between it and the back door.
 import * as THREE from 'three';
 import * as T from './textures.js';
@@ -16,12 +16,17 @@ const film = mat('#e6ebea', 0.18, { transparent: true, opacity: 0.55 }), small =
 function walls() {
   const g = new THREE.Group(), { x0, x1, h, sill } = NORTH_DOOR, P = 0.21; // pattern repeat, metres
   const paper = (w, hh) => { const t = T.scrollPaper(); t.repeat.set(w / P, hh / P); return plane(w, hh, texMat(t, 0.75)); };
-  const a = 3.16, w = E - a, d = BACK_DOOR.z0 - N;
-  g.add(at(paper(w, H), a + w / 2, H / 2, N + 0.004), at(paper(d, H), E - 0.004, H / 2, N + d / 2, -Math.PI / 2));
+  const a = 3.16, d = BACK_DOOR.z0 - N, scrolls = texMat(T.scrollPaper(), 0.75);
+  for (const [p, q, y0] of [[a, x0, 0], [x1, E, 0], [x0, x1, sill + h]]) {
+    const m = plane(q - p, H - y0, scrolls), uv = m.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (p - a + uv.getX(i) * (q - p)) / P, (y0 + uv.getY(i) * (H - y0)) / P);
+    g.add(at(m, (p + q) / 2, (y0 + H) / 2, N + 0.004));
+  }
+  g.add(at(paper(d, H), E - 0.004, H / 2, N + d / 2, -Math.PI / 2));
   // casing in pale unpainted boards, papered step with a strip of skirting
   const pale = texMat(T.wood('#d0ae78', '#a07c48', 541), 0.6), mid = (x0 + x1) / 2, dw = x1 - x0, top = sill + h;
   for (const x of [x0 - 0.045, x1 + 0.045]) g.add(box(0.09, top + 0.09, 0.03, pale, x, 0, N + 0.018));
-  g.add(box(dw + 0.18, 0.09, 0.03, pale, mid, top, N + 0.018), box(dw, h, 0.006, black, mid, sill, N + 0.006));
+  g.add(box(dw + 0.18, 0.09, 0.03, pale, mid, top, N + 0.018));
   g.add(at(paper(dw, sill), mid, sill / 2, N + 0.05), box(dw, sill - 0.004, 0.042, mat('#5c4a38', 0.8), mid, 0, N + 0.026), box(dw + 0.02, 0.03, 0.014, mat('#4d3a2a', 0.7), mid, 0, N + 0.056));
   g.add(rbox(0.075, 0.12, 0.022, 0.004, texMat(T.wood('#b0703a', '#7a4520', 543), 0.6), x1 + 0.005, 0.5, N + 0.064));
   // light switch by the back door, with the paper around it gone brown

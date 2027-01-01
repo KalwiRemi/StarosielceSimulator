@@ -47,14 +47,21 @@ export class SwingDoor {
   // Hinge at x, z; closed the leaf points along `yaw`, open it has turned by `swing`.
   // `lights` names the lamps whose shadows the leaf falls in; `far` is the side facing the
   // next room, if that is separate, and hangs from its own pivot. `near` is how close the
-  // camera has to come for it to open.
-  constructor(leaf, { x, y = 0, z, yaw, swing, lights, far, near = NEAR }) {
-    Object.assign(this, { yaw, swing, lights, near, w: 0.86, h: 2.1 + y, t: 0, wanted: 0 });
+  // camera has to come for it to open, `leave` how far it has to go for it to shut.
+  constructor(leaf, { x, y = 0, z, yaw, swing, lights, far, near = NEAR, leave = FAR }) {
+    Object.assign(this, { yaw, swing, lights, near, leave, w: 0.86, h: 2.1 + y, t: 0, wanted: 0 });
     this.pivot = group(leaf, veil());
-    this.farPivot = far && group(far);
-    for (const p of [this.pivot, this.farPivot]) p?.position.set(x, y, z);
+    this.pivot.position.set(x, y, z);
+    if (far) this.back(far);
     this.centre = [x + (Math.cos(yaw) * this.w) / 2, z - (Math.sin(yaw) * this.w) / 2];
     this.turn();
+  }
+
+  // Put on the side that faces the next room.
+  back(leaf) {
+    this.farPivot = group(leaf);
+    this.farPivot.position.copy(this.pivot.position);
+    return this.farPivot;
   }
 
   turn() {
@@ -67,7 +74,7 @@ export class SwingDoor {
   update(p, dt) {
     const d = Math.hypot(p.x - this.centre[0], p.z - this.centre[1]);
     if (d < this.near) this.wanted = 1;
-    else if (d > FAR) this.wanted = 0;
+    else if (d > this.leave) this.wanted = 0;
     if (this.t === this.wanted) return false;
     const step = dt / SECONDS;
     this.t = THREE.MathUtils.clamp(this.t + (this.wanted ? step : -step), 0, 1);

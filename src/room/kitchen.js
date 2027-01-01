@@ -44,7 +44,8 @@ function shell(daylight) {
   const floor = plane(WX, DZ + 0.12, texMat(lino, 0.45)); floor.rotation.x = -Math.PI / 2; g.add(at2(floor, MX, 0.001, MZ + 0.06));
   const soot = T.sootCeiling(); soot.wrapS = THREE.MirroredRepeatWrapping; soot.repeat.x = WX / 3.6;
   const ceil = plane(WX, DZ, texMat(soot, 0.6)); ceil.rotation.x = Math.PI / 2; g.add(at2(ceil, MX, H, MZ));
-  g.add(at(strip(paper, 0, WX, 0, H), K.x0, 0, K.z0), at(group(strip(paper, 0, BD0, 0, H), strip(paper, BD1, DZ, 0, H), strip(paper, BD0, BD1, BACK_DOOR.top, H)), K.x1, 0, K.z0, -Math.PI / 2));
+  const n0 = NORTH_DOOR.x0 - K.x0, n1 = NORTH_DOOR.x1 - K.x0;
+  g.add(at(group(strip(paper, 0, n0, 0, H), strip(paper, n1, WX, 0, H), strip(paper, n0, n1, NORTH_DOOR.sill + NORTH_DOOR.h, H)), K.x0, 0, K.z0), at(group(strip(paper, 0, BD0, 0, H), strip(paper, BD1, DZ, 0, H), strip(paper, BD0, BD1, BACK_DOOR.top, H)), K.x1, 0, K.z0, -Math.PI / 2));
   const l = K.x1 - DOOR.x1, r = K.x1 - DOOR.x0;
   g.add(at(group(strip(paper, 0, l, 0, H), strip(paper, r, WX, 0, H), strip(paper, l, r, DOOR.h, H)), K.x1, 0, K.z1, Math.PI));
   const a = K.z1 - PANE.z1, b = K.z1 - PANE.z0;
@@ -78,15 +79,17 @@ function shell(daylight) {
 const at2 = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 
 // Oak-veneered doors: one standing open against the wall, hinged on the west jamb of
-// the doorway, and two darker ones at the far end: to the hall, which opens as you
-// come up to it, and to the study, which stays shut.
+// the doorway, and two darker ones at the far end, to the hall and to the gabinet, which
+// open as you come up to them.
 const SWING = (155 * Math.PI) / 180;
 function doors() {
   const leaf = doorLeaf(texMat(T.wood('#c88a4b', '#98602c', 315), 0.42), [[0.2, 1.66], [1.74, 1.93]], '#6f4320', '#dba468');
   const back = (faces) => doorLeaf(texMat(T.wood('#9c5a31', '#5a2c17', 545), 0.4), [[0.11, 0.33], [0.42, 1.64]], '#3a1c10', '#b87446', { grime: 0.8, faces });
   const toHall = new SwingDoor(back([-1]), { x: K.x1 + 0.04, z: BACK_DOOR.z1, yaw: Math.PI / 2, swing: -1.75, lights: ['kitchenBulb', 'pane', 'hallBulb'], far: hallSide() });
-  const g = group(at(leaf, DOOR.x0, 0, K.z1 - 0.03, SWING), toHall.pivot, at(back([1]), NORTH_DOOR.x1, NORTH_DOOR.sill, K.z0 + 0.038, Math.PI));
-  g.userData.toHall = toHall;
+  // this one swings into the kitchen, as far as the boxes behind it allow
+  const toStudy = new SwingDoor(back([-1]), { x: NORTH_DOOR.x1, y: NORTH_DOOR.sill, z: K.z0 + 0.022, yaw: Math.PI, swing: 1.5, near: 1.2, leave: 1.75, lights: ['kitchenBulb', 'pane', 'studyBulb', 'studyLamp'] });
+  const g = group(at(leaf, DOOR.x0, 0, K.z1 - 0.03, SWING), toHall.pivot, toStudy.pivot);
+  Object.assign(g.userData, { toHall, toStudy });
   return g;
 }
 
@@ -281,6 +284,6 @@ export function buildKitchen() {
   lamp.traverse((o) => { o.userData.noShadow = true; });
   const hung = doors();
   const root = group(shell(daylight), hung, units(), worktopClutter(), windowTable(), chairs(), cornerHeap(), floorClutter(), buildEastEnd(), buildCorner(), lamp);
-  root.userData = { glow, daylight, doors: [hung.userData.toHall] };
+  root.userData = { glow, daylight, doors: [hung.userData.toHall, hung.userData.toStudy] };
   return root;
 }

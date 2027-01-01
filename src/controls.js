@@ -5,6 +5,8 @@ import { BACK_DOOR, RANGE } from './room/kitchenEast.js';
 import { ANTE, HALL, PASSAGE, TO_ANTE, TO_BATH, TO_PASSAGE, TO_PORCH } from './room/hall.js';
 import { FRONT, LANDING, PORCH } from './room/porch.js';
 import { BATH } from './room/bathroom.js';
+import { NORTH_DOOR } from './room/kitchenCorner.js';
+import { NOOK, STUDY } from './room/study.js';
 import { GROUND, HOUSE } from './outside/house.js';
 import { GATE } from './outside/street.js';
 import { SHED } from './outside/yard.js';
@@ -32,6 +34,11 @@ const SOLIDS = [
   [PORCH.x0, 8.63, 0, 1.2, -5.3, -4.0], [PORCH.x0, 8.52, 0, 1.94, -5.82, -5.3], [PORCH.x0, 8.6, 0, 0.88, -6.7, -5.82], // cream unit, tall cupboard, case and buckets
   [BATH.x0, 7.32, 0, 0.66, BATH.z0, -6.25], [BATH.x0, 6.12, 0, 1.06, -5.88, -5.2], [5.88, 6.36, 0, 0.78, -6.2, -5.7], [BATH.x0, 6.2, 1.62, H, -6.84, -6.08], // bath, sink, washer, boiler
   [BATH.x0, 6.42, 0, 0.42, -4.13, -3.74], [BATH.x0, 5.98, 0, 0.88, -4.15, -3.72], [6.08, 6.4, 1.3, 2.25, BATH.z0, -6.74], // lavatory and lid, coat
+  // gabinet: wardrobe and crate, bench and jacket, all that is stacked to the west, table and chest,
+  // stool and coats in the corner, cabinet, chair, tube, cupboard and bin, cartons and coat by the door
+  [1.78, 3.02, 0, 2.5, -4.85, STUDY.z1], [1.75, 2.52, 0, 0.9, -5.33, -4.83], [STUDY.x0, 2.72, 0, 0.75, -6.5, -5.33], [2.6, 3.12, 0, 0.58, -6.4, -5.7], [STUDY.x0, 2.0, 0, 1.35, -6.7, STUDY.z1], [1.95, 2.55, 0, 1.15, -6.5, -6.15],
+  [1.5, 3.46, 0, 0.98, STUDY.z0, -6.4], [2.62, 3.38, 1.68, 1.84, STUDY.z0, -6.72], [3.08, 3.5, 0, 0.75, -6.2, -5.78], [3.46, 4.4, 0, 1.02, STUDY.z0, -5.62], [4.36, STUDY.x1, 0, 1.55, STUDY.z0, -4.43],
+  [3.86, 4.38, 0, 0.9, -5.1, -4.62], [3.42, 3.58, 0, 0.9, -5.8, -5.4], [4.4, STUDY.x1, 0, 1.05, -4.45, -2.9], [4.1, 4.42, 0, 0.5, -4.1, -3.5], [4.24, 4.42, 0, 0.66, -3.4, -3.0], [NOOK.x0, 3.55, 0, 0.32, -3.54, -3.06],
   // out of doors: boards against the wall, junk by the landing, the evergreens, bins and gate
   [HOUSE.x1, 12.2, GROUND, 0.5, -4.4, -1.85], [HOUSE.x1, 11.9, GROUND, 1.6, -1.95, 0.1], [HOUSE.x1, 12.3, GROUND, 0.2, -0.3, 1.9], [HOUSE.x1, 12.0, GROUND, -0.1, -7.5, -5.9], [10.05, 11.1, GROUND, 0.3, -8.9, -7.07],
   [11.45, 13.5, GROUND, 3, 4.4, 6.3], [11.05, 12.5, GROUND, 3, 6.2, 7.55], [9.0, 11.1, GROUND, 3, 8.6, 10.6], [7.4, 9.2, GROUND, 3, 6.5, 8.3],
@@ -51,7 +58,8 @@ const R = 0.1;
 const inner = ({ x0, x1, z0, z1 }) => [x0 + R, x1 - R, z0 + R, z1 - R];
 const ZONES = [
   [X0 + R, W - R, -0.06, D - 0.42], [K.x0 + R, K.x1 - R, K.z0 + R, -0.06],
-  inner(HALL), inner(PASSAGE), inner(PORCH), inner({ ...LANDING, z0: LANDING.z0 - 0.1 }), inner(ANTE), inner(BATH),
+  inner(HALL), inner(PASSAGE), inner(PORCH), inner({ ...LANDING, z0: LANDING.z0 - 0.1 }), inner(ANTE), inner(BATH), inner(STUDY), inner(NOOK),
+  [NOOK.x0 + R, NOOK.x1 - R, NOOK.z0 - R, NOOK.z0 + R], [NORTH_DOOR.x0 + R, NORTH_DOOR.x1 - R, NOOK.z1 - R, K.z0 + R],
   [K.x1 - R, HALL.x0 + R, BACK_DOOR.gap[0] + R, BACK_DOOR.gap[1] - R],
   [TO_PASSAGE.gap[0] + R, TO_PASSAGE.gap[1] - R, PASSAGE.z1 - R, HALL.z0 + R],
   [TO_PORCH.gap[0] + R, TO_PORCH.gap[1] - R, PORCH.z1 - R, PASSAGE.z0 + R],
@@ -134,9 +142,17 @@ export const VIEWS = [
   { p: [-0.25, 0.85, -7.2], yaw: 138, pitch: 5, fov: 40, roll: 0 },
   { p: [-0.25, 0.85, -7.6], yaw: 58, pitch: 4, fov: 40, roll: 0 },
   { p: [-1.3, 0.95, 3.4], yaw: 12, pitch: 1, fov: 56, roll: 0 },
+  // gabinet: in from the kitchen, then the recording: baubles and cartons, printer, the
+  // corner heap, the long cabinet, and back to the door
+  { p: [4.0, 1.5, -2.8], yaw: 2, pitch: -17, fov: 58, roll: 0 },
+  { p: [3.55, 1.5, -5.45], yaw: 88, pitch: -12, fov: 40, roll: 0 },
+  { p: [3.3, 1.2, -5.55], yaw: 14, pitch: -13.5, fov: 40, roll: 0 },
+  { p: [3.42, 1.24, -5.5], yaw: -7, pitch: -17, fov: 42, roll: 0 },
+  { p: [3.87, 1.2, -3.6], yaw: -27, pitch: -5, fov: 40, roll: 0 },
+  { p: [3.75, 1.45, -3.5], yaw: -172, pitch: -12, fov: 56, roll: 0 },
 ];
 // Keys that step through a run of those views.
-export const TOURS = { KeyK: [12, 20], KeyP: [20, 26], KeyB: [26, 32], KeyO: [32, 46] };
+export const TOURS = { KeyK: [12, 20], KeyP: [20, 26], KeyB: [26, 32], KeyO: [32, 46], KeyG: [46, 52] };
 const rad = THREE.MathUtils.degToRad;
 
 export class HandheldCamera {

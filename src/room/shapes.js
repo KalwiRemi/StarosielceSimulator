@@ -162,3 +162,14 @@ export const paper = (w, h, material, seed = 1, curl = 0.012) => surface((u, v) 
   const a = u * 2 - 1, b = v * 2 - 1;
   return [a * w / 2, b * h / 2, 0.006 + curl * Math.abs(a * b) ** 2 + n3(a * 1.3 + seed, b * 1.3, seed) * 0.004 + 0.004];
 }, 14, 18, material);
+
+// Many copies of one shape: each item is [position, rotation, scale, colour].
+export function many(geometry, material, items) {
+  const im = new THREE.InstancedMesh(geometry, material, items.length), o = new THREE.Object3D(), c = new THREE.Color();
+  items.forEach(([p, r, s, color], i) => {
+    o.position.set(...p); o.rotation.set(...r); o.scale.set(...s); o.updateMatrix();
+    im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.set(color));
+  });
+  im.frustumCulled = false;
+  return im;
+}

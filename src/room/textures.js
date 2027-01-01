@@ -74,7 +74,7 @@ export function grain(g, w, h, r, n, color, alpha, vertical = true) {
 }
 
 // Rows of unreadable small print.
-function smallPrint(g, x, y, w, rows, gap, color, r, thick = 2) {
+export function smallPrint(g, x, y, w, rows, gap, color, r, thick = 2) {
   g.fillStyle = color;
   for (let i = 0; i < rows; i++) {
     let cx = x;

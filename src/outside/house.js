@@ -6,6 +6,7 @@ import * as T from '../room/textures.js';
 import { WIN, plane } from '../room/shell.js';
 import { EAST, FRONT, LANDING, NORTH } from '../room/porch.js';
 import { BATH_WIN } from '../room/bathroom.js';
+import { STUDY_WIN } from '../room/study.js';
 import { bucket } from '../room/kitchenCorner.js';
 import { box, cyl, cable, crumple, mat, texMat, group, at, surface, n3 } from '../room/shapes.js';
 import { Batch } from './kit.js';
@@ -43,7 +44,7 @@ function walls() {
   const trim = (side, m, a, b, y, h, d, out) => { const [x, z] = sides[side][1]((a + b) / 2, out + d / 2); g.add(side === 'n' || side === 's' ? box(b - a, h, d, m, x, y, z) : box(d, h, b - a, m, x, y, z)); };
   const door = [...FRONT.gap, 0, FRONT.top], hole = (w, k = 'x') => [w[`${k}0`], w[`${k}1`], w.y0, w.y1];
   const openings = {
-    n: [door, hole(NORTH), hole(BATH_WIN)],
+    n: [door, hole(NORTH), hole(BATH_WIN), hole(STUDY_WIN)],
     s: [hole(WIN), [6.1, 7.4, 0.95, 2.15], [8.6, 9.9, 0.95, 2.15]],
     e: [hole(EAST, 'z')],
     w: [[-1.75, -0.65, 0.95, 2.15]],
@@ -65,11 +66,12 @@ function walls() {
       if (w === door) continue;
       for (const [p, q] of [[w[0] - 0.07, w[0]], [w[1], w[1] + 0.07]]) trim(side, white, p, q, w[2] - 0.07, w[3] - w[2] + 0.14, 0.05, 0.01);
       trim(side, white, w[0], w[1], w[2] - 0.07, 0.07, 0.05, 0.01); trim(side, white, w[0], w[1], w[3], 0.07, 0.05, 0.01);
-      if (side === 'n') continue;
-      const n = side === 'e' ? 4 : 2, len = w[1] - w[0], low = w[2] + (w[3] - w[2]) * 0.36;
-      for (let i = 1; i < n; i++) { const c = w[0] + (len * i) / n, t = i === n / 2 ? 0.05 : 0.022; trim(side, white, c - t, c + t, w[2], (i === n / 2 ? w[3] : low) - w[2], 0.035, -0.01); }
+      if (side === 'n' && w[0] !== STUDY_WIN.x0) continue;
+      const n = side === 'e' ? 4 : side === 'n' ? 3 : 2, len = w[1] - w[0], low = w[2] + (w[3] - w[2]) * 0.36;
+      for (let i = 1; i < n; i++) { const c = w[0] + (len * i) / n, full = i === n / 2 || n === 3, t = full ? 0.05 : 0.022; trim(side, white, c - t, c + t, w[2], (full ? w[3] : low) - w[2], 0.035, -0.01); }
       trim(side, white, w[0], w[1], low, 0.04, 0.035, -0.01);
-      if (side !== 'e') clad(side, texMat(P.streetGlass(840 + w[0] * 10), 0.12), w[0], w[1], w[2], w[3], [], -0.03, len, w[3] - w[2]);
+      // a pane set back in the wall, wider than its opening so that none of the edge shows
+      if (side !== 'e') { const [x, z] = sides[side][1]((w[0] + w[1]) / 2, -0.03); g.add(at(plane(len + 0.16, w[3] - w[2] + 0.16, texMat(P.streetGlass(840 + w[0] * 10), 0.12)), x, (w[2] + w[3]) / 2, z, sides[side][0])); }
     }
   }
   const frame = texMat(T.wood('#712a24', '#34100e', 655), 0.5), [d0, d1] = FRONT.gap, dz = z0 - 0.036;
