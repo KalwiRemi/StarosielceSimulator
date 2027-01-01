@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { box, rbox, cyl, mesh, mat, texMat, group, surface, n3 } from '../room/shapes.js';
 import { Batch } from './kit.js';
 import * as P from './paint.js';
+import { buildBack, plate } from './truckBack.js';
 
 const W = 1.96;
 
@@ -43,7 +44,7 @@ export function buildTruck() {
   g.add(line(0.86, 1.3, 0.93), line(0.5, 2.1, 2.09), box(0.006, 0.012, 0.7, seam, left - 0.002, 0.52, 1.74), box(0.006, 0.02, 1.1, seam, left - 0.003, 0.98, 1.52), rbox(0.03, 0.05, 0.16, 0.01, black, left - 0.012, 1.16, 1.92));
   g.add(rbox(0.12, 0.3, 0.17, 0.03, black, left - 0.2, 1.3, 1.0), box(0.16, 0.02, 0.03, black, left - 0.09, 1.34, 1.03), box(0.16, 0.02, 0.03, black, left - 0.09, 1.52, 1.03));
   // lamps, grille, bumper, plate
-  g.add(rbox(W + 0.03, 0.24, 0.32, 0.05, grey, 0, 0.36, 0.1), box(0.9, 0.16, 0.03, black, 0, 0.72, 0.03, [-0.1, 0, 0]), box(0.5, 0.1, 0.01, white, 0, 0.42, -0.07));
+  g.add(rbox(W + 0.03, 0.24, 0.32, 0.05, grey, 0, 0.36, 0.1), box(0.9, 0.16, 0.03, black, 0, 0.72, 0.03, [-0.1, 0, 0]), plate(0, 0.47, -0.078, Math.PI));
   for (const s of [-1, 1]) g.add(rbox(0.3, 0.22, 0.12, 0.03, mat('#dfe6ea', 0.08, { metalness: 0.4 }), s * 0.78, 0.68, 0.09, [-0.2, 0, 0]), rbox(0.04, 0.16, 0.12, 0.015, mat('#d98a2b', 0.3), s * (W / 2 - 0.005), 0.72, 0.21));
   // chassis, tank, deck and drop sides
   const z0 = 2.52, z1 = 6.3, len = z1 - z0, mid = (z0 + z1) / 2, B = 1.05;
@@ -53,12 +54,12 @@ export function buildTruck() {
     for (const z of [z0 + 0.02, mid, z1 - 0.02]) g.add(box(0.045, 0.42, 0.06, mat('#8f8f8a', 0.5, { metalness: 0.3 }), s * (B + 0.005), 0.88, z));
     g.add(box(0.036, 0.015, len, mat('#8a897f', 0.7), s * (B + 0.002), 1.1, mid));
   }
-  for (const z of [z0, z1]) g.add(box(B * 2, 0.36, 0.03, white, 0, 0.93, z));
+  g.add(box(B * 2, 0.36, 0.03, white, 0, 0.93, z0));
   // tarpaulin over its hoops, laced down along the hem
   const tarp = texMat(P.tarpaulin(), 0.55, { side: THREE.DoubleSide }), top = 2.86;
   for (const s of [-1, 1]) g.add(surface((u, v) => { const hoop = Math.cos(u * 6.283 * 3) * 0.5 + 0.5; return [s * (B + 0.03 - v * 0.03 - (1 - hoop) * 0.03 * Math.sin(v * 3.1) + n3(u * 7, v * 3, s * 4) * 0.022), 1.27 + v * (top - 1.27) - (v > 0.96 ? (1 - hoop) * 0.02 : 0) + (v < 0.04 ? Math.sin(u * 60) * 0.012 : 0), s > 0 ? z1 - u * len : z0 + u * len]; }, 60, 16, tarp, [1, 1]));
   g.add(surface((u, v) => [(u - 0.5) * B * 2 * 0.99, top + Math.sin(u * 3.14) * 0.05 - (0.5 - Math.cos(v * 6.283 * 3) * 0.5) * 0.05, z1 - v * len], 14, 40, tarp, [0.6, 1]));
-  for (const [z, s] of [[z0 - 0.02, -1], [z1 + 0.02, 1]]) g.add(surface((u, v) => [s * (u - 0.5) * B * 2, 1.27 + v * (top - 1.24), z + n3(u * 4, v * 3, z) * 0.02 * s], 14, 12, tarp, [0.55, 1]));
+  g.add(surface((u, v) => [(0.5 - u) * B * 2, 1.27 + v * (top - 1.24), z0 - 0.02 - n3(u * 4, v * 3, z0 - 0.02) * 0.02], 14, 12, tarp, [0.55, 1]));
   const lace = new Batch();
   for (let i = 0; i < 18; i++) { const z = z0 + 0.1 + (i / 18) * (len - 0.1), d = (len - 0.1) / 18; lace.rod([-B - 0.03, 1.3, z], [-B - 0.03, 1.19, z + d * 0.5], 0.005, 0.005, '#16211f', 4).rod([-B - 0.03, 1.19, z + d * 0.5], [-B - 0.03, 1.3, z + d], 0.005, 0.005, '#16211f', 4); }
   for (const x of [-B, B]) lace.rod([x, 1.28, z0], [x, 1.28, z1], 0.008, 0.008, '#c9c6b8', 4);
@@ -66,6 +67,6 @@ export function buildTruck() {
   for (const s of [-1, 1]) { const m = profile([...arch(5.0, 0.46, 0.4), ...arch(5.0, 0.42, 0.4).reverse()], 0.26, black); m.position.x = s * 0.9; g.add(m); }
   g.add(lace.build(mat('#ffffff', 0.8)));
   for (const s of [-1, 1]) g.add(wheel(s * 0.87, 0.93, s), wheel(s * 0.9, 5.0, s));
-  g.add(box(1.6, 0.05, 0.05, black, 0, 0.5, z1 + 0.05), ...[-1, 1].map((s) => box(0.3, 0.12, 0.05, mat('#a8261d', 0.3), s * 0.8, 0.62, z1 + 0.05)));
+  g.add(buildBack({ z0, z1, B, top, tarp, white }));
   return group(g);
 }

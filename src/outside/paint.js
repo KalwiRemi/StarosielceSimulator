@@ -409,3 +409,47 @@ export const oldConcrete = () => make(1024, 208, (g, w, h) => {
   for (let i = 0; i < 9; i++) { let x = r() * w, y = r() * h; const pts = []; for (let k = 0; k < 8; k++) { pts.push([x, y]); x += (r() - 0.35) * 32; y += (r() - 0.5) * 30; } line(pts, 1.5, 'rgba(50,44,36,.7)'); }
   g.restore();
 });
+
+// --- the back of the truck ---
+
+// White tailgate, 2.1 by 0.46 m: a groove with slots along it, a pressed panel below, scuffs,
+// what is left of some lettering, a pale sticker and rust creeping up from the hinges.
+export const tailgate = () => make(1344, 296, (g, w, h) => {
+  const r = rng(1211);
+  fill(g, '#aeb1b6', w, h);
+  const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, 'rgba(255,255,255,.2)'); d.addColorStop(0.36, 'rgba(190,196,206,.25)'); d.addColorStop(1, 'rgba(150,156,168,.35)'); g.fillStyle = d; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2f3236'; g.fillRect(56, 92, w - 112, 5); g.fillStyle = '#6d7278'; g.fillRect(56, 103, w - 112, 3); g.fillStyle = '#f2f4f6'; g.fillRect(56, 98, w - 112, 4);
+  for (const x of [180, 480, 830, 1140]) { g.fillStyle = '#26282b'; g.beginPath(); g.roundRect(x, 78, 38, 11, 4); g.fill(); }
+  const p = g.createLinearGradient(0, 122, 0, 180); p.addColorStop(0, 'rgba(120,126,138,.5)'); p.addColorStop(0.5, 'rgba(245,247,250,.7)'); p.addColorStop(1, 'rgba(160,166,176,.25)'); g.fillStyle = p; g.fillRect(70, 122, w - 140, 58);
+  g.strokeStyle = 'rgba(90,96,106,.55)'; g.lineWidth = 2; g.strokeRect(66, 118, w - 132, 142); g.beginPath(); g.moveTo(860, 130); g.lineTo(864, 258); g.stroke();
+  g.fillStyle = '#dcdee0'; g.fillRect(400, 196, 270, 34);
+  for (const [x, y, n, s] of [[190, 236, 9, 12], [1150, 156, 7, 13]]) for (let i = 0; i < n; i++) { g.fillStyle = `rgba(50,54,62,${0.3 + r() * 0.45})`; g.fillRect(x + i * s, y + r() * 5, s * (0.3 + r() * 0.5), 6 + r() * 10); }
+  for (const x of [16, 30, w - 18]) for (const y of [20, 80, 150, 215, 270]) { g.fillStyle = 'rgba(40,42,46,.8)'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 34; i++) { g.strokeStyle = `rgba(70,72,80,${0.12 + r() * 0.25})`; g.lineWidth = 1 + r() * 1.6; const x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 70, y + r() * 26); g.stroke(); }
+  for (const x of [140, w - 140]) for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${120 + r() * 50},${66 + r() * 24},36,${0.15 + r() * 0.3})`; g.beginPath(); g.ellipse(x + (r() - 0.5) * 90, h - r() ** 2 * 70, 3 + r() * 12, 3 + r() * 9, 0, 0, 7); g.fill(); }
+  blotches(g, w, h, r, 18, '#8d9096', [20, 110], 0.16);
+  g.fillStyle = 'rgba(60,54,48,.55)'; for (let i = 0; i < 60; i++) g.fillRect(r() * w, h - 2 - r() * 8, 8 + r() * 40, 10);
+});
+
+// Long rear lamp from its outer end: amber, red, white, red, ribbed from end to end.
+export const tailLamp = () => make(390, 115, (g, w, h) => {
+  for (const [x0, x1, c] of [[0, 0.33, '#e2622a'], [0.33, 0.6, '#c4231f'], [0.6, 0.77, '#dcd8d4'], [0.77, 1, '#b81d1e']]) { g.fillStyle = c; g.fillRect(x0 * w, 0, (x1 - x0) * w + 1, h); }
+  for (let y = 12; y < h; y += 19) { g.fillStyle = 'rgba(60,8,6,.5)'; g.fillRect(0, y, w * 0.48, 5); g.fillRect(w * 0.77, y, w * 0.23, 5); g.fillStyle = 'rgba(255,190,150,.3)'; g.fillRect(0, y + 6, w * 0.48, 3); g.fillRect(w * 0.77, y + 6, w * 0.23, 3); }
+  g.strokeStyle = '#1c1413'; g.lineWidth = 7; g.strokeRect(0, 0, w, h);
+  g.fillStyle = 'rgba(40,10,8,.7)'; for (const x of [0.6, 0.77]) g.fillRect(w * x - 2, 0, 4, h);
+});
+
+// Registration plate, 520 by 114 mm: blue band with its ring of stars, black on white.
+export const numberPlate = (place, number) => make(1040, 228, (g, w, h) => {
+  const r = rng(1213);
+  g.fillStyle = '#17181a'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#9c9d9b'; g.beginPath(); g.roundRect(7, 7, w - 14, h - 14, 14); g.fill();
+  g.fillStyle = '#1f4a9c'; g.beginPath(); g.roundRect(7, 7, 84, h - 14, [14, 0, 0, 14]); g.fill();
+  g.fillStyle = '#f0cf3a'; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; g.beginPath(); g.arc(49 + Math.cos(a) * 27, 76 + Math.sin(a) * 27, 4.6, 0, 7); g.fill(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = '700 48px Arial'; g.fillText('PL', 49, 172);
+  g.fillStyle = '#121315'; g.font = '400 214px "DIN Alternate", "Arial Narrow", Arial'; g.strokeStyle = '#121315'; g.lineWidth = 8; g.lineJoin = 'round';
+  // every character in a slot of its own, tall and narrow as on such plates
+  const k = 92 / g.measureText('3').width, put = (c, x) => { g.save(); g.translate(x, h / 2 + 8); g.scale(k, 1.02); g.fillText(c, 0, 0); g.strokeText(c, 0, 0); g.restore(); };
+  [...place].forEach((c, i) => put(c, 158 + i * 98)); [...number].forEach((c, i) => put(c, 420 + i * 126));
+  blotches(g, w, h, r, 12, '#8b8377', [14, 90], 0.22); speckle(g, w, h, r, 260, ['#6e675c', '#4a453e'], [1, 4], 0.35);
+});
