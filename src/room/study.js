@@ -11,12 +11,13 @@ import { buildWestEnd } from './studyWest.js';
 import { buildDesk, buildCabinet } from './studyEast.js';
 import { box, cyl, cable, mesh, mat, texMat, glassMat, group, at, surface, n3 } from './shapes.js';
 
-// The room proper, and the part between it and the kitchen door.
-export const STUDY = { x0: 0.45, x1: 5.0, z0: -6.95, z1: -4.25 };
-export const NOOK = { x0: 3.15, x1: STUDY.x1, z0: STUDY.z1, z1: -2.52 };
+// One small oblong room, as on the plan: the kitchen door in its corner, the wardrobe beside
+// it. The kitchen here is shallower than the real one, so the window wall stands well inside
+// the house's own north wall; neither side shows it, the window having a painted view.
+export const STUDY = { x0: 0.45, x1: 5.0, z0: -5.52, z1: -2.52 };
 export const STUDY_WIN = { x0: 1.35, x1: 2.68, y0: 0.92, y1: 2.1 };
-export const STUDY_LAMP = { x: 3.5, y: 2.06, z: -4.98 };
-const { x0: A, x1: B, z0: N, z1: S } = STUDY, { x0: C, z1: E } = NOOK, OUT = -7.07;
+export const STUDY_LAMP = { x: 3.4, y: 2.06, z: -3.7 };
+const { x0: A, x1: B, z0: N, z1: S } = STUDY, OUT = N - 0.12;
 const DOOR_TOP = NORTH_DOOR.sill + NORTH_DOOR.h;
 
 function walls() {
@@ -25,21 +26,20 @@ function walls() {
   const side = (x, z, ry, ...parts) => g.add(at(group(parts.map(([m, p, q, c = 0, d = H]) => strip(m, p, q, c, d))), x, 0, z, ry));
   side(A, N, 0, [rust, 0, a - A], [rust, b - A, B - A], [rust, a - A, b - A, 0, y0], [rust, a - A, b - A, y1, H]);
   side(A, S, Math.PI / 2, [rust, 0, S - N]);
-  side(B, N, -Math.PI / 2, [tan, 0, E - N]);
-  side(C, S, Math.PI, [lime, 0, 0.5], [rust, 0.5, C - A]);
-  side(C, E, Math.PI / 2, [lime, 0, E - S]);
-  side(B, E, Math.PI, [tan, 0, B - d1], [lime, B - d0, B - C], [lime, B - d1, B - d0, DOOR_TOP, H]);
-  // floor and ceiling in two pieces, the boards running on from one to the other
-  const boards = texMat(P.paintedBoards(), 0.6), ceiling = texMat(T.oldPaint('#b5a68a'), 0.9);
-  for (const [x0, x1, z0, z1] of [[A, B, N, S], [C, B, S, E]]) for (const [m, y, s] of [[boards, 0, -1], [ceiling, H, 1]]) {
-    const p = plane(x1 - x0, z1 - z0, m), uv = p.geometry.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (x0 + uv.getX(i) * (x1 - x0)) / 1.2, (z0 + uv.getY(i) * (z1 - z0)) / 1.2);
-    p.rotation.x = (s * Math.PI) / 2; p.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); g.add(p);
+  side(B, N, -Math.PI / 2, [tan, 0, S - N]);
+  // whitewash about the door, as far as the wardrobe
+  side(B, S, Math.PI, [tan, 0, B - d1], [lime, B - d0, B - 2.6], [rust, B - 2.6, B - A], [lime, B - d1, B - d0, DOOR_TOP, H]);
+  const boards = texMat(P.paintedBoards(), 0.6), ceiling = texMat(T.oldPaint('#b5a68a'), 0.9), mx = (A + B) / 2, mz = (N + S) / 2;
+  for (const [m, y, s] of [[boards, 0, -1], [ceiling, H, 1]]) {
+    const p = plane(B - A, S - N, m), uv = p.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (A + uv.getX(i) * (B - A)) / 1.2, (N + uv.getY(i) * (S - N)) / 1.2);
+    p.rotation.x = (s * Math.PI) / 2; p.position.set(mx, y, mz); g.add(p);
   }
-  const brown = mat('#3c2014', 0.7), mx = (A + B) / 2, mz = (N + S) / 2;
-  for (const [y, h] of [[0, 0.08], [H - 0.045, 0.045]]) g.add(box(B - A, h, 0.02, brown, mx, y, N + 0.01), box(0.02, h, S - N, brown, A + 0.01, y, mz), box(0.02, h, E - N, brown, B - 0.01, y, (N + E) / 2), box(0.02, h, E - S, brown, C + 0.01, y, (S + E) / 2));
+  const brown = mat('#3c2014', 0.7), left = d0 - 0.1, right = d1 + 0.1;
+  for (const [y, h] of [[0, 0.08], [H - 0.045, 0.045]]) g.add(box(B - A, h, 0.02, brown, mx, y, N + 0.01), box(0.02, h, S - N, brown, A + 0.01, y, mz), box(0.02, h, S - N, brown, B - 0.01, y, mz));
+  g.add(box(B - A, 0.045, 0.02, brown, mx, H - 0.045, S - 0.01), box(left - A, 0.08, 0.02, brown, (A + left) / 2, 0, S - 0.01), box(B - right, 0.08, 0.02, brown, (B + right) / 2, 0, S - 0.01));
   // green frame of the door to the kitchen, over the high threshold
-  g.add(doorway('x', [d0, d1], [E, K.z0 - 0.002], DOOR_TOP, mat('#4a5a48', 0.55), { sill: NORTH_DOOR.sill, sillWood: texMat(T.wood('#8a5a34', '#432413', 1155, true), 0.7), faces: [1, 0], trim: 0.1 }));
+  g.add(doorway('x', [d0, d1], [S, K.z0 - 0.002], DOOR_TOP, mat('#4a5a48', 0.55), { sill: NORTH_DOOR.sill, sillWood: texMat(T.wood('#8a5a34', '#432413', 1155, true), 0.7), faces: [1, 0], trim: 0.1 }));
   return g;
 }
 

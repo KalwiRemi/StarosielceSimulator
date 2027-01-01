@@ -28,7 +28,7 @@ function settings(sky) {
 }
 
 // Where each room's indirect light is seen from. All but the main room's lights only that room.
-const EYES = { main: [2.85, 1.45, 2.3], kitchen: [2.3, 1.45, -1.3], hall: [7.8, 1.4, -0.85], porch: [9.25, 1.45, -5.0], yard: [8.9, 1.3, -7.9], bathroom: [7.15, 1.4, -5.5], study: [3.5, 1.5, -5.1], unused: [6.75, 1.5, 1.9] };
+const EYES = { main: [2.85, 1.45, 2.3], kitchen: [2.3, 1.45, -1.3], hall: [7.8, 1.4, -0.85], porch: [9.25, 1.45, -5.0], yard: [8.9, 1.3, -7.9], bathroom: [7.15, 1.4, -5.5], study: [3.4, 1.5, -3.7], unused: [6.75, 1.5, 1.9] };
 // The parts of the house whose lamps can be on together: the hall is always one of them. The
 // gabinet and the unused room are never lit along with the east or each other, and have as
 // many lamps of each kind, so that they can do with the shaders there are for that.
@@ -65,7 +65,7 @@ export class Lighting {
     this.bathWindow = spot((BATH_WIN.x0 + BATH_WIN.x1) / 2 + 0.1, 1.85, 7.15, -4.9, -6.84, 1024);
     this.bathWindow.shadow.camera.near = 0.3;
     const sx = (STUDY_WIN.x0 + STUDY_WIN.x1) / 2;
-    this.studyWindows = [[-0.3, 1.5, 3.6, -4.8], [0.3, 1.75, 3.9, -4.4], [0, 1.95, 2.9, -4.9]].map(([dx, y, tx, tz]) => spot(sx + dx, y, tx, tz, STUDY.z0 + 0.3, 1024));
+    this.studyWindows = [[-0.3, 1.5, 3.6, -3.3], [0.3, 1.75, 3.9, -2.95], [0, 1.95, 2.9, -3.4]].map(([dx, y, tx, tz]) => spot(sx + dx, y, tx, tz, STUDY.z0 + 0.3, 1024));
     const ux = (UNUSED_WIN.x0 + UNUSED_WIN.x1) / 2;
     this.unusedWindows = [[-0.35, 1.6, 6.6, 1.2], [0.35, 1.75, 7.6, 1.4], [0, 1.95, 7.0, 2.0]].map(([dx, y, tx, tz]) => spot(ux + dx, y, tx, tz, UNUSED.z1 - 0.34, 1024));
     for (const l of [...this.studyWindows, ...this.unusedWindows]) l.shadow.camera.near = 0.3;
@@ -90,7 +90,7 @@ export class Lighting {
     this.porchBulb = point(PORCH_LAMP.x, PORCH_LAMP.y, PORCH_LAMP.z);
     this.bathBulb = point(BATH_LAMP.x, BATH_LAMP.y, BATH_LAMP.z);
     this.studyBulb = point(STUDY_LAMP.x, STUDY_LAMP.y, STUDY_LAMP.z);
-    this.studyLamp = point(STUDY_LAMP.x + 0.1, STUDY_LAMP.y + 0.05, -3.5);
+    this.studyLamp = point(STUDY_LAMP.x + 0.35, STUDY_LAMP.y + 0.05, STUDY_LAMP.z + 0.5);
     this.unusedBulb = point(UNUSED_LAMP.x, UNUSED_LAMP.y, UNUSED_LAMP.z);
     this.unusedLamp = point(UNUSED_LAMP.x + 0.35, UNUSED_LAMP.y + 0.05, UNUSED_LAMP.z - 0.75);
     for (const l of [this.kitchenBulb, this.hallBulb, this.porchBulb, this.bathBulb, this.studyBulb, this.studyLamp, this.unusedBulb, this.unusedLamp]) l.shadow.camera.near = 0.3;

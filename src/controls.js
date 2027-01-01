@@ -9,12 +9,12 @@ import { BATH } from './room/bathroom.js';
 import { boilerOf } from './room/bathroomBoiler.js';
 import { cupboardOf } from './room/bathroomCupboard.js';
 import { NORTH_DOOR } from './room/kitchenCorner.js';
-import { NOOK, STUDY } from './room/study.js';
+import { STUDY } from './room/study.js';
 import { UNUSED } from './room/unused.js';
 import { BROWN, CORNER, STOVE } from './room/unusedWest.js';
 import { CLOTHES, HEAP, UNIT } from './room/unusedEast.js';
 import { GROUND, HOUSE } from './outside/house.js';
-import { GATE } from './outside/street.js';
+import { FENCE, GATE } from './outside/gate.js';
 import { SHED } from './outside/yard.js';
 import { WALL } from './outside/west.js';
 
@@ -48,14 +48,14 @@ const SOLIDS = [
   [BATH.x0, 7.05, 0, 0.42, -5.12, -4.75], [BATH.x0, 6.6, 0, 0.88, -5.13, -4.74], [BATH.x0, BATH.x0 + 0.24, 1.5, H, -5.21, BATH.z1],
   [cupboard.x0, BATH.x1, 0, cupboard.top, cupboard.z0, cupboard.z1], [cupboard.x0 + 0.05, BATH.x1, 0, 1.13, cupboard.z0, cupboard.z1], [7.45, BATH.x1, 0, 0.86, BATH.z0, cupboard.z0], [7.8, BATH.x1, 0.9, 1.82, BATH.z0, -6.4],
   // gabinet: wardrobe and crate, bench and jacket, all that is stacked to the west, table and chest,
-  // stool and coats in the corner, cabinet, chair, tube, cupboard and bin, cartons and coat by the door
-  [1.78, 3.02, 0, 2.5, -4.85, STUDY.z1], [1.75, 2.52, 0, 0.9, -5.33, -4.83], [STUDY.x0, 2.72, 0, 0.75, -6.5, -5.33], [2.6, 3.12, 0, 0.58, -6.4, -5.7], [STUDY.x0, 2.0, 0, 1.35, -6.7, STUDY.z1], [1.95, 2.55, 0, 1.15, -6.5, -6.15],
-  [1.5, 3.46, 0, 0.98, STUDY.z0, -6.4], [2.62, 3.38, 1.68, 1.84, STUDY.z0, -6.72], [3.08, 3.5, 0, 0.75, -6.2, -5.78], [3.46, 4.4, 0, 1.02, STUDY.z0, -5.62], [4.36, STUDY.x1, 0, 1.55, STUDY.z0, -4.43],
-  [3.86, 4.38, 0, 0.9, -5.1, -4.62], [3.42, 3.58, 0, 0.9, -5.8, -5.4], [4.4, STUDY.x1, 0, 1.05, -4.45, -2.9], [4.1, 4.42, 0, 0.5, -4.1, -3.5], [4.24, 4.42, 0, 0.66, -3.4, -3.0], [NOOK.x0, 3.55, 0, 0.32, -3.54, -3.06],
+  // stool and coats in the corner, cabinet, chair, tube, cupboard and bin, box by the door
+  [1.78, 3.02, 0, 2.5, -3.12, STUDY.z1], [1.75, 2.52, 0, 0.9, -3.6, -3.1], [STUDY.x0, 2.72, 0, 0.75, -4.77, -3.6], [2.6, 3.12, 0, 0.58, -4.67, -3.97], [STUDY.x0, 2.0, 0, 1.35, -4.97, STUDY.z1], [1.95, 2.55, 0, 1.15, -4.77, -4.42],
+  [1.5, 3.46, 0, 0.98, STUDY.z0, -4.97], [2.62, 3.38, 1.68, 1.84, STUDY.z0, -5.29], [3.08, 3.5, 0, 0.75, -4.77, -4.35], [3.46, 4.4, 0, 1.02, STUDY.z0, -4.19], [4.36, STUDY.x1, 0, 1.55, STUDY.z0, -3.43],
+  [3.86, 4.38, 0, 0.9, -4.1, -3.62], [3.42, 3.58, 0, 0.9, -4.37, -3.97], [4.4, STUDY.x1, 0, 1.05, -3.45, STUDY.z1], [4.1, 4.42, 0, 0.5, -3.34, -3.0], [3.02, 3.42, 0, 0.32, -3.02, STUDY.z1],
   // out of doors: boards against the wall, junk by the landing, the evergreens, bins and gate
   [HOUSE.x1, 12.2, GROUND, 0.5, -4.4, -1.85], [HOUSE.x1, 11.9, GROUND, 1.6, -1.95, 0.1], [HOUSE.x1, 12.3, GROUND, 0.2, -0.3, 1.9], [HOUSE.x1, 12.0, GROUND, -0.1, -7.5, -5.9], [10.05, 11.1, GROUND, 0.3, -8.9, -7.07],
   [11.45, 13.5, GROUND, 3, 4.4, 6.3], [11.05, 12.5, GROUND, 3, 6.2, 7.55], [9.0, 11.1, GROUND, 3, 8.6, 10.6], [7.4, 9.2, GROUND, 3, 6.5, 8.3],
-  [9.5, 11.1, GROUND, 0.5, 11.9, 13.4], [11.2, 11.85, GROUND, 0.4, 12.4, 13.1], [17.0, 19.2, GROUND, 0.6, 4.4, 8.7], [18.3, 19.2, GROUND, 1.4, 9.3, 13.3],
+  [9.5, 11.1, GROUND, 0.5, 11.9, 13.4], [11.2, 11.85, GROUND, 0.4, 12.4, 13.1], [FENCE - 1.8, FENCE, GROUND, 0.6, 4.4, 8.7], [FENCE - 0.9, FENCE, GROUND, 1.4, 9.3, 13.3],
   // timber, line posts, truck, trunks, bench, posts, rubbish
   [7.3, 10.4, GROUND, 0.5, -14.0, -11.6], [4.4, 8.6, GROUND, 0.2, -15.7, -13.9], [5.2, 9.4, GROUND, 0.9, -21, -17.6], [8.65, 8.9, GROUND, 1.4, -17.35, -17.1], [9.7, 10.6, 0.3, 1.7, -16.5, -15.7], [10.4, 11.4, 0.3, 1.7, -15.9, -15.1],
   [14.5, 16.85, GROUND, 2.4, -10.4, -3.9], [12.4, 13.1, GROUND, 3, -10.6, -9.85], [13.05, 13.65, GROUND, 3, -5.75, -5.0], [11.68, 12.15, GROUND, 0.12, -10.25, -9.75], [12.2, 13.35, GROUND, -0.2, -8.6, -6.9], [13.9, 14.1, GROUND, 2.4, -11.3, -4.9],
@@ -71,8 +71,8 @@ const R = 0.1;
 const inner = ({ x0, x1, z0, z1 }) => [x0 + R, x1 - R, z0 + R, z1 - R];
 const ZONES = [
   [X0 + R, W - R, -0.06, D - 0.42], [K.x0 + R, K.x1 - R, K.z0 + R, -0.06],
-  inner(HALL), inner(PASSAGE), inner(PORCH), inner({ ...LANDING, z0: LANDING.z0 - 0.1 }), inner(ANTE), inner(BATH), inner(STUDY), inner(NOOK), inner(UNUSED),
-  [NOOK.x0 + R, NOOK.x1 - R, NOOK.z0 - R, NOOK.z0 + R], [NORTH_DOOR.x0 + R, NORTH_DOOR.x1 - R, NOOK.z1 - R, K.z0 + R],
+  inner(HALL), inner(PASSAGE), inner(PORCH), inner({ ...LANDING, z0: LANDING.z0 - 0.1 }), inner(ANTE), inner(BATH), inner(STUDY), inner(UNUSED),
+  [NORTH_DOOR.x0 + R, NORTH_DOOR.x1 - R, STUDY.z1 - R, K.z0 + R],
   [K.x1 - R, HALL.x0 + R, BACK_DOOR.gap[0] + R, BACK_DOOR.gap[1] - R],
   [TO_PASSAGE.gap[0] + R, TO_PASSAGE.gap[1] - R, PASSAGE.z1 - R, HALL.z0 + R],
   [TO_PORCH.gap[0] + R, TO_PORCH.gap[1] - R, PORCH.z1 - R, PASSAGE.z0 + R],
@@ -88,7 +88,7 @@ const LOW = [[BATH.x0, BATH.x1, BATH.z0, ANTE.z0 + R]];
 const STRIP = WALL.x + 0.5;
 const YARD = [
   [8.1, 9.6, -9.6, LANDING.z0 + R], [4, SHED.x0 - R, -20.2, -9.5], [4, LANDING.x0 - R, -9.6, FRONT.out - 0.2], [LANDING.x1 + R, 13.85, -9.6, FRONT.out - 0.2],
-  [12.3, 13.85, -10.6, -9.4], [HOUSE.x1 + 0.2, 13.85, -7.4, -4.7], [HOUSE.x1 + 0.2, 19, -4.8, GATE - 0.25], [STRIP, 11.4, HOUSE.z1 + 0.2, GATE - 0.25],
+  [12.3, 13.85, -10.6, -9.4], [HOUSE.x1 + 0.2, 13.85, -7.4, -4.7], [HOUSE.x1 + 0.2, FENCE - 0.2, -4.8, GATE - 0.25], [STRIP, 11.4, HOUSE.z1 + 0.2, GATE - 0.25],
   [STRIP, 4.2, -11.4, HOUSE.z0 - 0.22], [STRIP, HOUSE.x0 - 0.2, -9.6, GATE - 0.25],
 ];
 const within = (p, zones) => zones.some(([a, b, c, d]) => p.x >= a && p.x <= b && p.z >= c && p.z <= d);
@@ -154,7 +154,7 @@ export const VIEWS = [
   { p: [13.7, 0.95, 8.6], yaw: 150, pitch: -10, fov: 56, roll: 0 },
   { p: [12.5, 1.1, -4.9], yaw: 26, pitch: -13, fov: 56, roll: 0 },
   { p: [10.9, 0.95, -10.4], yaw: 52, pitch: -10, fov: 58, roll: 0 },
-  { p: [17.6, 0.9, 3.4], yaw: 62, pitch: 3, fov: 66, roll: 0 },
+  { p: [16.75, 0.9, 3.4], yaw: 62, pitch: 3, fov: 73, roll: 0 },
   // to the left on leaving the house: up to the corner, the wall, down the strip, the vine,
   // and back from the street end
   { p: [2.95, 0.68, -8.95], yaw: 96.5, pitch: -2, fov: 38, roll: 0 },
@@ -164,12 +164,12 @@ export const VIEWS = [
   { p: [-1.3, 0.95, 3.4], yaw: 12, pitch: 1, fov: 56, roll: 0 },
   // gabinet: in from the kitchen, then the recording: baubles and cartons, printer, the
   // corner heap, the long cabinet, and back to the door
-  { p: [4.0, 1.5, -2.8], yaw: 2, pitch: -17, fov: 58, roll: 0 },
-  { p: [3.55, 1.5, -5.45], yaw: 88, pitch: -12, fov: 40, roll: 0 },
-  { p: [3.3, 1.2, -5.55], yaw: 14, pitch: -13.5, fov: 40, roll: 0 },
-  { p: [3.42, 1.24, -5.5], yaw: -7, pitch: -17, fov: 42, roll: 0 },
-  { p: [3.87, 1.2, -3.6], yaw: -27, pitch: -5, fov: 40, roll: 0 },
-  { p: [3.75, 1.45, -3.5], yaw: -172, pitch: -12, fov: 56, roll: 0 },
+  { p: [3.95, 1.5, -2.3], yaw: 6, pitch: -17, fov: 62, roll: 0 },
+  { p: [3.55, 1.5, -3.72], yaw: 88, pitch: -12, fov: 40, roll: 0 },
+  { p: [3.3, 1.2, -4.12], yaw: 14, pitch: -13.5, fov: 40, roll: 0 },
+  { p: [3.42, 1.24, -4.07], yaw: -7, pitch: -17, fov: 42, roll: 0 },
+  { p: [3.87, 1.2, -2.6], yaw: -27, pitch: -5, fov: 40, roll: 0 },
+  { p: [3.3, 1.45, -4.1], yaw: -176, pitch: -10, fov: 62, roll: 0 },
   // unused room: its door from the hall, in through it, then the recording: the heap with the
   // ladder, the wall unit, the stores and stove, the wardrobes, and back to the door
   { p: [6.35, 1.5, -1.62], yaw: 169, pitch: -12, fov: 56, roll: 0 },

@@ -335,3 +335,77 @@ export const metalTile = () => make(256, 256, (g, w, h) => {
     g.fillStyle = 'rgba(74,14,20,.6)'; g.fillRect(i * a, (j + 1) * a - 16, a, 16);
   }
 }, { repeat: true });
+
+// --- the street gate ---
+
+// Ribbed bar: slanting ribs, to go round and up it many times over.
+export const ribbed = () => {
+  const t = make(64, 64, (g, w, h) => {
+    fill(g, '#b4b4b4', w, h);
+    for (let k = -4; k < 8; k++) { const y = (k * h) / 4; g.lineWidth = 7; g.strokeStyle = '#ffffff'; g.beginPath(); g.moveTo(-2, y); g.lineTo(w + 2, y + h / 4); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#5c5c5c'; g.beginPath(); g.moveTo(-2, y + 6); g.lineTo(w + 2, y + h / 4 + 6); g.stroke(); }
+  }, { repeat: true });
+  t.repeat.set(24, 30);
+  return t;
+};
+
+// Green paint coming off a steel post in flakes.
+export const flaking = (base) => make(128, 1024, (g, w, h) => {
+  const r = rng(1103);
+  fill(g, base, w, h);
+  blotches(g, w, h, r, 16, '#0b4a3a', [20, 90], 0.35); blotches(g, w, h, r, 10, '#3b9a7c', [14, 60], 0.25);
+  for (let i = 0; i < 64; i++) {
+    const x = r() < 0.55 ? w * (0.6 + r() * 0.36) : r() * w, y = r() * h, s = 2.5 + r() ** 3 * 17, n = 13, out = Array.from({ length: n }, () => 0.45 + r() * 0.75), tall = 0.8 + r() * 1.1;
+    for (const [grow, color] of [[1.35, '#9fb3a0'], [1.15, '#3a1d17'], [1, r() < 0.6 ? '#4a2c25' : '#64402f']]) { g.fillStyle = color; g.globalAlpha = grow > 1.3 ? 0.35 : 0.9; g.beginPath(); for (let k = 0; k < n; k++) { const q = (k / n) * 6.283, d = s * grow * out[k]; g.lineTo(x + Math.cos(q) * d, y + Math.sin(q) * d * tall); } g.fill(); }
+  }
+  g.globalAlpha = 1;
+  const d = g.createLinearGradient(0, h * 0.88, 0, h); d.addColorStop(0, 'rgba(64,44,34,0)'); d.addColorStop(1, 'rgba(64,44,34,.8)'); g.fillStyle = d; g.fillRect(0, h * 0.88, w, h * 0.12);
+});
+
+// Sheet steel across the foot of a leaf: clean paint above, splashed and mouldy at the bottom.
+export const footSheet = (base) => make(1024, 256, (g, w, h) => {
+  const r = rng(1105);
+  fill(g, base, w, h);
+  blotches(g, w, h, r, 12, '#2c8f74', [80, 260], 0.22); blotches(g, w, h, r, 10, '#0c5542', [60, 220], 0.25);
+  const d = g.createLinearGradient(0, h * 0.5, 0, h); d.addColorStop(0, 'rgba(120,112,100,0)'); d.addColorStop(0.75, 'rgba(112,104,92,.6)'); d.addColorStop(1, 'rgba(104,98,88,.8)'); g.fillStyle = d; g.fillRect(0, h * 0.5, w, h * 0.5);
+  for (let i = 0; i < 130; i++) { const x = r() * w, s = 6 + r() * 26; g.globalAlpha = 0.12 + r() * 0.25; g.fillStyle = r() < 0.6 ? '#3c4a3e' : '#4a3a30'; g.beginPath(); g.ellipse(x, h * (0.9 - r() ** 2 * 0.14), s, s * 0.35, 0, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 36; i++) { g.fillStyle = `rgba(70,46,34,${0.3 + r() * 0.5})`; g.fillRect(r() * w, h - 2 - r() * 7, 6 + r() * 40, 8); }
+  for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(190,215,200,.5)'; g.fillRect(r() * w, r() * h * 0.8, 1 + r() * 4, 1 + r() * 3); }
+});
+
+// Small white plate, a few lines of something on it.
+export const plateLines = () => make(128, 200, (g, w, h) => {
+  const r = rng(1107);
+  fill(g, '#e9ebe8', w, h);
+  blotches(g, w, h, r, 6, '#b9beb8', [20, 60], 0.4);
+  g.strokeStyle = '#3a4250'; g.lineWidth = 5; g.strokeRect(w * 0.5, 14, w * 0.34, 44);
+  g.fillStyle = '#4a505c'; for (const y of [78, 96, 128, 146, 164]) for (let x = 12; x < w - 24;) { const l = 6 + r() * 22; g.fillRect(x, y + r() * 2, Math.min(l, w - 12 - x), 5); x += l + 6; }
+  g.fillStyle = '#6d7480'; g.fillRect(8, 68, w - 16, 3); g.fillRect(8, 114, w - 16, 3);
+});
+
+// Red pavers, 20 by 10 cm, half a brick over from row to row: 1.6 by 0.8 m of them.
+export const pavers = () => make(1024, 512, (g, w, h) => {
+  const r = rng(1109), a = w / 8, c = h / 8;
+  fill(g, '#8f7f70', w, h);
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+    const x = (i + (j % 2) * 0.5) * a, y = j * c, v = r() * 20 - 10, d = r() < 0.14 ? -18 : 0;
+    g.fillStyle = `rgb(${158 + v + d},${112 + v * 0.9 + d},${102 + v * 0.8 + d})`;
+    for (const k of [0, -w]) { g.beginPath(); g.roundRect(x + 2.5 + k, y + 2, a - 5, c - 4, 5); g.fill(); }
+  }
+  blotches(g, w, h, r, 26, '#6d4038', [14, 60], 0.3); blotches(g, w, h, r, 16, '#cbb4a8', [30, 120], 0.25);
+  speckle(g, w, h, r, 3600, ['#5c3a33', '#d9c4b8', '#8a5b50'], [1, 3], 0.25);
+}, { repeat: true });
+
+// Slabs of old concrete inside the gate, cracked and worn away into the earth.
+export const oldConcrete = () => make(1024, 208, (g, w, h) => {
+  const r = rng(1111), edge = (x) => h * 0.16 + Math.sin(x * 0.011) * 9 + Math.sin(x * 0.047 + 2) * 6 + r() * 7;
+  g.beginPath(); g.moveTo(8 + r() * 10, h); for (let x = 6; x <= w - 6; x += 9) g.lineTo(x, edge(x)); g.lineTo(w - 6, h); g.closePath(); g.save(); g.clip();
+  fill(g, '#96918a', w, h);
+  blotches(g, w, h, r, 30, '#b5b0a6', [24, 120], 0.35); blotches(g, w, h, r, 26, '#6c675e', [20, 110], 0.35); blotches(g, w, h, r, 9, '#6d7446', [8, 34], 0.5);
+  speckle(g, w, h, r, 5200, ['#5f5a52', '#c9c4ba', '#7d776d'], [1, 3], 0.35);
+  const line = (pts, width, color) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); for (const [x, y] of pts) g.lineTo(x, y); g.stroke(); };
+  for (const x of [176, 402, 610, 822]) line([[x, 0], [x + 3, h * 0.5], [x - 3, h]], 4, 'rgba(58,50,40,.8)');
+  line([[0, h * 0.66], [300, h * 0.645], [700, h * 0.67], [w, h * 0.65]], 3.5, 'rgba(58,50,40,.7)');
+  for (let i = 0; i < 9; i++) { let x = r() * w, y = r() * h; const pts = []; for (let k = 0; k < 8; k++) { pts.push([x, y]); x += (r() - 0.35) * 32; y += (r() - 0.5) * 30; } line(pts, 1.5, 'rgba(50,44,36,.7)'); }
+  g.restore();
+});

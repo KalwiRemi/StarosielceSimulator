@@ -6,6 +6,7 @@ import * as T from '../room/textures.js';
 import { bucket } from '../room/kitchenCorner.js';
 import { box, cyl, cable, crumple, heap, mat, texMat, mesh, group, at, surface, n3 } from '../room/shapes.js';
 import { Batch, cards } from './kit.js';
+import { FENCE, GATE } from './gate.js';
 import { buildTruck } from './truck.js';
 import * as P from './paint.js';
 import { bare, brush, grass, ivy, saplings, tree, tufts, yew } from './plants.js';
@@ -25,10 +26,10 @@ function pallet(b, color, seed) {
 }
 
 // Planks and battens thrown in a heap.
-function lumber(b, seed, x, z, rx, h, rz, n, along, spread, colors = ['#b99d7c', '#8c7560', '#cdb796', '#6d5a49', '#a58a70']) {
+function lumber(b, seed, x, z, rx, h, rz, n, along, spread, colors = ['#b99d7c', '#8c7560', '#cdb796', '#6d5a49', '#a58a70'], east = Infinity) {
   const r = T.rng(seed);
   for (let i = 0; i < n; i++) {
-    const q = Math.sqrt(r()), a = r() * 6.28, px = x + Math.cos(a) * q * rx, pz = z + Math.sin(a) * q * rz, py = 0.03 + r() * h * (1 - q * q * 0.8), t = along + (r() - 0.5) * spread, l = 0.5 + r() * 0.95, s = (r() - 0.5) * 0.3;
+    const q = Math.sqrt(r()), a = r() * 6.28, mid = x + Math.cos(a) * q * rx, pz = z + Math.sin(a) * q * rz, py = 0.03 + r() * h * (1 - q * q * 0.8), t = along + (r() - 0.5) * spread, l = 0.5 + r() * 0.95, s = (r() - 0.5) * 0.3, px = Math.min(mid, east - Math.abs(Math.cos(t)) * l);
     b.bar([px - Math.cos(t) * l, Math.max(0.02, py - s * l), pz - Math.sin(t) * l], [px + Math.cos(t) * l, Math.max(0.02, py + s * l), pz + Math.sin(t) * l], 0.05 + r() * 0.13, 0.02 + r() * 0.03, colors[(r() * colors.length) | 0], (r() - 0.5) * 0.8);
   }
 }
@@ -99,7 +100,7 @@ function shed() {
   top.rotation.z = -0.05; g.add(top, box(0.05, 0.16, d + 0.5, mat('#4a423c', 0.8), x0 - 0.25, H + 0.04, (z0 + z1) / 2));
   const window_ = (x, z, ry, ww, hh, y) => { const o = new THREE.Group(); o.add(box(ww, hh, 0.02, texMat(P.streetGlass(893 + x), 0.1), 0, y, 0.01)); for (const s of [-1, 0, 1]) o.add(box(0.06, hh + 0.1, 0.05, white, s * ww / 2, y - 0.05, 0.03)); for (const k of [0, 0.62, 1]) o.add(box(ww + 0.06, 0.055, 0.05, white, 0, y + k * hh - 0.03, 0.03)); g.add(at(o, x, 0, z, ry)); };
   window_(x0, -17.6, -Math.PI / 2, 0.62, 0.85, 1.35); window_(15.35, z1, 0, 0.95, 1.2, 1.05);
-  g.add(box(0.85, 1.95, 0.04, mat('#4c3a2c', 0.8), 13.2, 0, z1 + 0.02), box(4.1, 0.5, 0.16, texMat(P.plaster('#f2f2ee', '#c7c6c2', 894), 0.9), 17.1, 0.55, z1 + 0.45));
+  g.add(box(0.85, 1.95, 0.04, mat('#4c3a2c', 0.8), 13.2, 0, z1 + 0.02), box(FENCE - 15.09, 0.5, 0.16, texMat(P.plaster('#f2f2ee', '#c7c6c2', 894), 0.9), (FENCE + 15.01) / 2, 0.55, z1 + 0.45));
   // lean-to: posts, plates, rafters, sheet iron
   const old = '#6d5c4d';
   for (const x of [12.65, 14.5, 16.4]) b.rod([x, 0, -11.15], [x, 2.35, -11.15], 0.07, 0.06, old, 9);
@@ -162,19 +163,21 @@ function eastSide() {
   return g;
 }
 
-// Slatted fence down the east side, with firewood, a door and sheets against it.
+// Slatted fence down the east side, close past the truck and up to the gate, with firewood,
+// a door and sheets against it.
 function eastFence() {
-  const g = new THREE.Group(), b = new Batch(), r = T.rng(941), X = 19.2;
-  for (let z = -13.4; z < 14.2; z += 2.3) b.box(0.08, 1.95, 0.08, '#3c2c24', X + 0.05, 0, z);
-  for (let z = -13.4; z < 13.6; z += 2.3) for (let y = 0.1; y < 1.86; y += 0.105) b.bar([X, y, z], [X, y + (r() - 0.5) * 0.012, z + 2.3], 0.018, 0.088, ['#5f4234', '#6b4b3a', '#553a2e', '#74533f'][(r() * 4) | 0]);
+  const g = new THREE.Group(), b = new Batch(), r = T.rng(941), X = FENCE, END = GATE - 0.36;
+  for (let z = -13.4; z < 13; z += 2.3) b.box(0.08, 1.95, 0.08, '#3c2c24', X + 0.05, 0, z);
+  b.box(0.03, 1.9, 0.1, '#4d3226', X - 0.006, 0, END - 0.04).box(0.08, 1.95, 0.08, '#3c2c24', X + 0.05, 0, END - 0.04);
+  for (let z = -13.4; z < 13.6; z += 2.3) for (let y = 0.1; y < 1.86; y += 0.105) b.bar([X, y, z], [X, y + (r() - 0.5) * 0.012, Math.min(z + 2.3, END)], 0.018, 0.088, ['#5f4234', '#6b4b3a', '#553a2e', '#74533f'][(r() * 4) | 0]);
   for (let y = 0.1; y < 2.2; y += 0.105) b.bar([SHED.x1, y, SHED.z1 + 0.05], [X, y + (r() - 0.5) * 0.02, SHED.z1 + 0.05], 0.018, 0.088, ['#5f4234', '#6b4b3a', '#553a2e', '#74533f'][(r() * 4) | 0]);
-  lumber(b, 942, 18.0, 6.6, 1.0, 1.15, 2.0, 230, 1.2, 2.4, ['#6d5a4a', '#8c7761', '#4f4136', '#a28c72', '#5c4a3d']); lumber(b, 943, 17.7, 9.7, 0.8, 0.22, 0.8, 50, 0.4, 3, ['#c9ced6', '#e6e8ea', '#7a7f8a', '#4c4640']);
+  lumber(b, 942, X - 0.85, 6.6, 0.75, 1.15, 2.0, 230, 1.45, 1.8, ['#6d5a4a', '#8c7761', '#4f4136', '#a28c72', '#5c4a3d'], X - 0.03); lumber(b, 943, X - 0.95, 9.7, 0.6, 0.22, 0.8, 50, 0.9, 2.4, ['#c9ced6', '#e6e8ea', '#7a7f8a', '#4c4640'], X - 0.03);
   g.add(b.build(timber()));
   const white = mat('#e4e6e8', 0.5), door = new THREE.Group();
   door.add(box(0.85, 2.0, 0.045, white), box(0.2, 0.62, 0.05, mat('#2a3038', 0.15), 0.08, 1.15, 0.002), box(0.28, 0.7, 0.047, mat('#b9bec4', 0.5), 0.08, 1.11), box(0.03, 0.12, 0.07, mat('#2a2a2a', 0.5), -0.35, 0.95, 0));
-  door.position.set(18.55, 0, 10.0); door.rotation.set(-0.16, -Math.PI / 2 + 0.25, 0, 'YXZ'); g.add(door);
+  door.position.set(X - 0.65, 0, 10.0); door.rotation.set(-0.16, -Math.PI / 2 + 0.25, 0, 'YXZ'); g.add(door);
   const slate = texMat(P.ribs('#7f93a4', '#647889', '#3e4e5c', 944), 0.6);
-  for (const [z, x, w] of [[11.4, 18.75, 1.15], [12.6, 18.85, 1.1]]) { const s = box(w, 1.75, 0.03, slate); s.position.set(x, 0.86, z); s.rotation.set(-0.14, -Math.PI / 2, 0, 'YXZ'); g.add(s); }
+  for (const [z, x, w] of [[11.4, X - 0.45, 1.15], [12.6, X - 0.35, 1.1]]) { const s = box(w, 1.75, 0.03, slate); s.position.set(x, 0.86, z); s.rotation.set(-0.14, -Math.PI / 2, 0, 'YXZ'); g.add(s); }
   return g;
 }
 
@@ -185,7 +188,7 @@ function growing() {
   tree(b, 955, 8.6, -25.5, { h: 5.5, girth: 0.12, limbs: 10, droop: 0.1, onTwig }); tree(b, 956, 24, -12, { h: 8, girth: 0.2, limbs: 11, onTwig }); tree(b, 957, 25, 3, { h: 8, girth: 0.2, limbs: 11, onTwig });
   ivy(hang, 958, 12.0, -22.4, 0.1, 4.6, 0.42, 420); ivy(hang, 959, 13.4, -21.8, 0.6, 3.4, 0.7, 260);
   for (const [k, x, z, s, o] of [[961, 12.45, 5.35, [1.2, 5.2, 1.15]], [962, 11.75, 6.85, [0.85, 3.9, 0.85]], [963, 10.05, 9.6, [1.25, 3.4, 1.2]], [964, 8.3, 7.4, [1.1, 4.2, 1.1]], [965, 2.2, -27.4, [0.9, 4.4, 0.9], { density: 60 }]]) g.add(new THREE.Mesh(yew(leaves, k, x, z, s, o), evergreen));
-  tufts(turf, 971, [-6, 7.4, -23, -10.8], 2600, 0.26, ['#b3a26c', '#9c8f58', '#7f8a44', '#c4b684']); tufts(turf, 972, [8.6, 11.6, -21, -15.4], 420, 0.2, ['#55772c', '#8f8850', '#6c8536']); tufts(turf, 973, [-6, 10.4, 5.2, 13.4], 1500, 0.17, ['#8b8a4a', '#6c7a38', '#a3965c']); tufts(turf, 974, [13.3, 14.2, -1, 12], 320, 0.07, ['#8b8a4a', '#6c7a38']); tufts(turf, 975, [18.2, 19.1, -4, 13], 220, 0.18, ['#8b8a4a', '#a3965c']); tufts(turf, 976, [-6, 28, 21, 26], 900, 0.4, ['#b3a26c', '#9c8f58', '#a99b6a']);
+  tufts(turf, 971, [-6, 7.4, -23, -10.8], 2600, 0.26, ['#b3a26c', '#9c8f58', '#7f8a44', '#c4b684']); tufts(turf, 972, [8.6, 11.6, -21, -15.4], 420, 0.2, ['#55772c', '#8f8850', '#6c8536']); tufts(turf, 973, [-6, 10.4, 5.2, 13.4], 1500, 0.17, ['#8b8a4a', '#6c7a38', '#a3965c']); tufts(turf, 974, [13.3, 14.2, -1, 12], 320, 0.07, ['#8b8a4a', '#6c7a38']); tufts(turf, 975, [FENCE - 0.9, FENCE - 0.1, -4, 13], 220, 0.18, ['#8b8a4a', '#a3965c']); tufts(turf, 976, [-6, 28, 21, 26], 900, 0.4, ['#b3a26c', '#9c8f58', '#a99b6a']);
   const twig = P.sprig(), blade = P.blades();
   fallen(litter, 984, [-6, 11, -25, -11], 1500, 0.12); fallen(litter, 985, [10.5, 18, -11, -3], 500, 0.11); fallen(litter, 986, [-6, 21, 12.8, 16], 900, 0.12);
   g.add(bare(b, texMat(P.bark(), 0.95)), cards(leaves, leaf(twig), { seed: 981 }), cards(hang, leaf(twig), { seed: 982 }), grass(turf, leaf(blade)), cards(summer, leaf(P.foliage()), { fan: 3, seed: 987 }), cards(litter, leaf(P.vineLeaf()), { fan: 1, tilt: 0.2, seed: 988, kind: 'litter' }));
