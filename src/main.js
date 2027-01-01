@@ -10,6 +10,7 @@ import { FRONT, PORCH, buildPorch, buildYard } from './room/porch.js';
 import { buildBathroom } from './room/bathroom.js';
 import { buildStudy } from './room/study.js';
 import { UNUSED, buildUnused } from './room/unused.js';
+import { Upstairs } from './room/upstairs.js';
 import { K } from './room/shell.js';
 import { Lighting } from './room/lighting.js';
 import { HOUSE } from './outside/house.js';
@@ -35,6 +36,7 @@ const doors = [], farDoors = []; // all there are so far; those beyond the hall
 const hand = new HandheldCamera(camera, canvas, doors);
 const video = new VideoCamera(renderer, { fps: FPS });
 const ahead = new Ahead(renderer, video.scene);
+const upstairs = new Upstairs();
 const pmrem = new THREE.PMREMGenerator(renderer);
 video.rehearse(ahead, camera);
 const black = ahead.rehearse(() => pmrem.fromScene(new THREE.Scene(), 0.03, 0.05, 20)).texture;
@@ -241,6 +243,7 @@ renderer.setAnimationLoop((now) => {
     hand.update(step);
     moveDoors(step);
     outside.tick(step, camera);
+    upstairs.update(camera, step);
     video.capture(scenes, camera);
   }
   video.present();
@@ -279,4 +282,4 @@ async function theRest() {
 }
 const ready = theRest();
 
-if (import.meta.env.DEV) Object.assign(window, { room: { THREE, scene, outside, moveDoors, frame: () => video.capture(scenes, camera), camera, hand, video, lighting, renderer, doors, goTo, setMood, ready, clock, follow, VIEWS, stage: () => stage } });
+if (import.meta.env.DEV) Object.assign(window, { room: { THREE, scene, outside, upstairs, moveDoors, frame: () => video.capture(scenes, camera), camera, hand, video, lighting, renderer, doors, goTo, setMood, ready, clock, follow, VIEWS, stage: () => stage } });
