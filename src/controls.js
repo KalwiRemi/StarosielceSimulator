@@ -6,6 +6,8 @@ import { ANTE, HALL, PASSAGE, TO_ANTE, TO_BATH, TO_PASSAGE, TO_PORCH, TO_UNUSED 
 import { WARDROBE } from './room/hallThings.js';
 import { FRONT, LANDING, PORCH } from './room/porch.js';
 import { BATH } from './room/bathroom.js';
+import { boilerOf } from './room/bathroomBoiler.js';
+import { cupboardOf } from './room/bathroomCupboard.js';
 import { NORTH_DOOR } from './room/kitchenCorner.js';
 import { NOOK, STUDY } from './room/study.js';
 import { UNUSED } from './room/unused.js';
@@ -16,6 +18,7 @@ import { GATE } from './outside/street.js';
 import { SHED } from './outside/yard.js';
 import { WALL } from './outside/west.js';
 
+const boiler = boilerOf(BATH), cupboard = cupboardOf(BATH);
 // Solid boxes: x0, x1, y0, y1, z0, z1
 const SOLIDS = [
   [HOUSE.x0, DOOR.x0, 0, H, -0.12, 0], [DOOR.x1, W + 1, 0, H, -0.12, 0], [DOOR.x0, DOOR.x1, DOOR.h, H, -0.12, 0], // kitchen wall
@@ -40,8 +43,10 @@ const SOLIDS = [
   [UNUSED.x0, STOVE.x + 0.07, 0, 1.8, 0.4, STOVE.z1], [UNUSED.x0, BROWN.x, 0, 2.15, BROWN.z0, BROWN.z1], [UNUSED.x0, CORNER.x1, 0, 2.15, CORNER.z, UNUSED.z1], [UNUSED.x0, 6.36, 0, 0.74, 3.34, 3.9], [6.4, 7.6, 0, 0.94, 3.7, UNUSED.z1],
   [UNUSED.x0, 5.9, 0, 1.32, 0.5, 1.2], [UNUSED.x0, 6.2, 0, 1.12, 1.15, 2.42], [6.64, CLOTHES.x1, 0, 1.6, UNUSED.z0, CLOTHES.z], [HEAP.x0 - 0.05, UNIT.x, 0, 1.42, HEAP.z0 + 0.05, HEAP.z1 + 0.1], [8.5, UNIT.x, 0, 0.66, 1.3, 2.1], [UNIT.x, UNUSED.x1, 0, H, UNIT.z0, UNIT.z1],
   [PORCH.x0, 8.63, 0, 1.2, -5.3, -4.0], [PORCH.x0, 8.52, 0, 1.94, -5.82, -5.3], [PORCH.x0, 8.6, 0, 0.88, -6.7, -5.82], // cream unit, tall cupboard, case and buckets
-  [BATH.x0, 7.32, 0, 0.66, BATH.z0, -6.25], [BATH.x0, 6.12, 0, 1.06, -5.88, -5.2], [5.88, 6.36, 0, 0.78, -6.2, -5.7], [BATH.x0, 6.2, 1.62, H, -6.84, -6.08], // bath, sink, washer, boiler
-  [BATH.x0, 6.42, 0, 0.42, -4.13, -3.74], [BATH.x0, 5.98, 0, 0.88, -4.15, -3.72], [6.08, 6.4, 1.3, 2.25, BATH.z0, -6.74], // lavatory and lid, coat
+  // bathroom: bath, sink, washer, boiler, lavatory and lid, cistern, cupboard, what stands on it and past it
+  [BATH.x0, BATH.x1, 0, 0.66, BATH.z0, -6.25], [BATH.x0, 6.87, 0, 1.06, -5.8, -5.11], [6.5, 6.99, 0, 0.78, -6.17, -5.68], [BATH.x0, boiler.x + boiler.r, boiler.y - boiler.r, H, BATH.z0, boiler.z1 + boiler.dome],
+  [BATH.x0, 7.05, 0, 0.42, -5.12, -4.75], [BATH.x0, 6.6, 0, 0.88, -5.13, -4.74], [BATH.x0, BATH.x0 + 0.24, 1.5, H, -5.21, BATH.z1],
+  [cupboard.x0, BATH.x1, 0, cupboard.top, cupboard.z0, cupboard.z1], [cupboard.x0 + 0.05, BATH.x1, 0, 1.13, cupboard.z0, cupboard.z1], [7.45, BATH.x1, 0, 0.86, BATH.z0, cupboard.z0], [7.8, BATH.x1, 0.9, 1.82, BATH.z0, -6.4],
   // gabinet: wardrobe and crate, bench and jacket, all that is stacked to the west, table and chest,
   // stool and coats in the corner, cabinet, chair, tube, cupboard and bin, cartons and coat by the door
   [1.78, 3.02, 0, 2.5, -4.85, STUDY.z1], [1.75, 2.52, 0, 0.9, -5.33, -4.83], [STUDY.x0, 2.72, 0, 0.75, -6.5, -5.33], [2.6, 3.12, 0, 0.58, -6.4, -5.7], [STUDY.x0, 2.0, 0, 1.35, -6.7, STUDY.z1], [1.95, 2.55, 0, 1.15, -6.5, -6.15],
@@ -76,6 +81,8 @@ const ZONES = [
   [TO_UNUSED.gap[0] + R, TO_UNUSED.gap[1] - R, HALL.z1 - R, UNUSED.z0 + R],
   [FRONT.gap[0] + R, FRONT.gap[1] - R, FRONT.out - R, PORCH.z0 + R],
 ];
+// The bathroom's ceiling is lower; the camera comes down for it in the doorway.
+const LOW = [[BATH.x0, BATH.x1, BATH.z0, ANTE.z0 + R]];
 // Out of doors: the steps, the garden, both sides of the landing, the drive, the south side,
 // then past the corner of the house and down the strip along the neighbours' wall.
 const STRIP = WALL.x + 0.5;
@@ -126,13 +133,17 @@ export const VIEWS = [
   { p: [8.85, 1.5, -5.9], yaw: -136, pitch: -15, fov: 52, roll: 0 },
   { p: [8.65, 1.5, -1.0], yaw: 72, pitch: -17, fov: 50, roll: 0 },
   { p: [6.0, 1.5, -1.3], yaw: -104, pitch: -8, fov: 58, roll: 0 },
-  // bathroom: from the door, then the stills of sink, bath, lavatory and window, door wall
-  { p: [7.45, 1.6, -4.1], yaw: 32, pitch: -20, fov: 62, roll: 0 },
-  { p: [6.95, 1.38, -5.1], yaw: 41, pitch: -20, fov: 45, roll: 0 },
-  { p: [5.98, 1.58, -6.0], yaw: -8, pitch: -55, fov: 50, roll: 5 },
-  { p: [6.42, 1.12, -4.5], yaw: 150, pitch: -44, fov: 40, roll: 0 },
-  { p: [7.1, 1.62, -6.3], yaw: 0, pitch: 0, fov: 45, roll: 0 },
-  { p: [6.9, 1.4, -5.6], yaw: 172, pitch: 8, fov: 62, roll: 0 },
+  // bathroom: from the door, then the stills of sink, bath, lavatory and window, door wall;
+  // cupboard, its shelves, and the boiler and cistern across from it
+  { p: [7.42, 1.55, -4.1], yaw: 3, pitch: -17, fov: 62, roll: 0 },
+  { p: [7.2, 1.42, -5.2], yaw: 58, pitch: -27, fov: 56, roll: 0 },
+  { p: [6.98, 1.55, -5.98], yaw: 6, pitch: -50, fov: 62, roll: 4 },
+  { p: [7.18, 1.3, -5.5], yaw: 138, pitch: -42, fov: 56, roll: 0 },
+  { p: [7.12, 1.52, -5.5], yaw: 12, pitch: 8, fov: 62, roll: 0 },
+  { p: [7.1, 1.4, -6.1], yaw: 172, pitch: 6, fov: 66, roll: 0 },
+  { p: [7.1, 1.35, -5.72], yaw: -96, pitch: -24, fov: 60, roll: 0 },
+  { p: [7.06, 0.92, -5.86], yaw: -98, pitch: -22, fov: 56, roll: 0 },
+  { p: [7.36, 1.5, -5.42], yaw: 84, pitch: 11, fov: 66, roll: 0 },
   // out of doors: from the landing ahead and right, the truck, round the corner, the drive,
   // gate and bins, back up the path, the washing, the house
   { p: [8.9, 1.5, -7.3], yaw: -11, pitch: -11, fov: 60, roll: 0 },
@@ -170,7 +181,7 @@ export const VIEWS = [
   { p: [6.75, 1.5, 2.6], yaw: 4, pitch: -12, fov: 60, roll: 0 },
 ];
 // Keys that step through a run of those views.
-export const TOURS = { KeyK: [12, 20], KeyP: [20, 26], KeyB: [26, 32], KeyO: [32, 46], KeyG: [46, 52], KeyU: [52, 59] };
+export const TOURS = { KeyK: [12, 20], KeyP: [20, 26], KeyB: [26, 35], KeyO: [35, 49], KeyG: [49, 55], KeyU: [55, 62] };
 const rad = THREE.MathUtils.degToRad;
 
 export class HandheldCamera {
@@ -245,7 +256,9 @@ export class HandheldCamera {
     this.vel.lerp(want.multiplyScalar(speed), 1 - Math.exp(-dt * 7));
     // slide along obstacles one axis at a time; if a preset starts inside one, or a
     // door swings onto the camera, let it out
-    const low = this.floor + 0.2, high = this.floor + (within(this.pos, ZONES) ? H - 0.14 : 3.4);
+    const roof = (within(this.pos, LOW) ? BATH.h : H) - 0.14;
+    if (within(this.pos, ZONES) && this.pos.y > roof) this.pos.y += (roof - this.pos.y) * (1 - Math.exp(-dt * 12));
+    const low = this.floor + 0.2, high = within(this.pos, ZONES) ? Math.max(this.floor + roof, this.pos.y) : this.floor + 3.4;
     const astray = (p) => p.y < low || p.y > high || !(within(p, ZONES) || within(p, YARD));
     const checks = [astray, inSolid, ...this.doors.map((d) => (p) => d.hit(p, R))].filter((f) => !f(this.pos));
     for (const a of ['x', 'y', 'z']) {

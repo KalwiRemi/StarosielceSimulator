@@ -34,18 +34,18 @@ export function strip(material, x0, x1, y0, y1) {
 
 // Four walls facing into a rectangle. Openings per side (n, s, w, e) are
 // [from, to, y0, y1] along that wall in room axes.
-export function enclose({ x0, x1, z0, z1 }, material, open = {}) {
+export function enclose({ x0, x1, z0, z1, h = H }, material, open = {}) {
   const side = (len, x, z, ry, local, holes = []) => {
     const g = new THREE.Group();
     let s = 0;
     for (const [p, q, y0, y1] of [...holes].sort((m, n) => local(m[0]) - local(n[0]))) {
       const a = Math.min(local(p), local(q)), b = Math.max(local(p), local(q));
-      if (a > s) g.add(strip(material, s, a, 0, H));
+      if (a > s) g.add(strip(material, s, a, 0, h));
       if (y0 > 0) g.add(strip(material, a, b, 0, y0));
-      if (y1 < H) g.add(strip(material, a, b, y1, H));
+      if (y1 < h) g.add(strip(material, a, b, y1, h));
       s = b;
     }
-    if (len > s) g.add(strip(material, s, len, 0, H));
+    if (len > s) g.add(strip(material, s, len, 0, h));
     return at(g, x, 0, z, ry);
   };
   return group(
@@ -55,10 +55,10 @@ export function enclose({ x0, x1, z0, z1 }, material, open = {}) {
 }
 
 // Floor and ceiling of a rectangle, textures repeating every `tile` metres.
-export function decks({ x0, x1, z0, z1 }, floor, ceiling, tile = 1.2) {
+export function decks({ x0, x1, z0, z1, h = H }, floor, ceiling, tile = 1.2) {
   const w = x1 - x0, d = z1 - z0, f = plane(w, d, floor, w / tile, d / tile), c = plane(w, d, ceiling, w / tile, d / tile);
   f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  c.rotation.x = Math.PI / 2; c.position.set((x0 + x1) / 2, H, (z0 + z1) / 2);
+  c.rotation.x = Math.PI / 2; c.position.set((x0 + x1) / 2, h, (z0 + z1) / 2);
   return group(f, c);
 }
 

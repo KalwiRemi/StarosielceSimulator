@@ -9,12 +9,12 @@ import { STUDY, STUDY_LAMP, STUDY_WIN } from './study.js';
 import { UNUSED, UNUSED_LAMP, UNUSED_WIN } from './unused.js';
 
 const MOODS = {
-  day: { window: 34, windowColor: '#e9efff', bulb: 5.5, bulbColor: '#ffd9a6', kitchen: 9, pane: 18, hall: 3.6, hallColor: '#ffecd0', hallPane: 0.34, porch: 0, porchWindow: 26, yard: 260, garden: 2.2, bath: 5.5, bathWindow: 9, bathView: 3.4, study: 5, studyLamp: 0, studyWindow: 9, studyView: ['#8cc0ff', 2.6], unused: 6.5, unusedLamp: 0, unusedWindow: 7, unusedView: 2.4, sky: '#f4f8ff', skyGain: 5, glow: 22, hemi: 0.05, bounce: 0.75, exposure: 0.165, balance: [1.0, 0.99, 1.04] },
+  day: { window: 34, windowColor: '#e9efff', bulb: 5.5, bulbColor: '#ffd9a6', kitchen: 9, pane: 18, hall: 3.6, hallColor: '#ffecd0', hallPane: 0.34, porch: 0, porchWindow: 26, yard: 260, garden: 2.2, bath: 2.4, bathWindow: 17, bathView: 3.4, study: 5, studyLamp: 0, studyWindow: 9, studyView: ['#8cc0ff', 2.6], unused: 6.5, unusedLamp: 0, unusedWindow: 7, unusedView: 2.4, sky: '#f4f8ff', skyGain: 5, glow: 22, hemi: 0.05, bounce: 0.75, exposure: 0.165, balance: [1.0, 0.99, 1.04] },
   night: { window: 0, windowColor: '#ffffff', bulb: 13, bulbColor: '#ffcf9c', kitchen: 9, pane: 0, hall: 7, hallColor: '#ffdcae', hallPane: 0.012, porch: 7, porchWindow: 0, yard: 0, garden: 0.06, bath: 6.5, bathWindow: 0, bathView: 0.05, study: 5, studyLamp: 2.6, studyWindow: 0, studyView: ['#1f74d6', 0.3], unused: 7, unusedLamp: 3, unusedWindow: 0, unusedView: 0.12, sky: '#26303f', skyGain: 0.5, glow: 60, hemi: 0.02, bounce: 0.7, exposure: 0.145, balance: [1.03, 0.94, 1.2] },
 };
 
 // Where each room's indirect light is seen from. All but the main room's lights only that room.
-const EYES = { main: [2.85, 1.45, 2.3], kitchen: [2.3, 1.45, -1.3], hall: [7.8, 1.4, -0.85], porch: [9.25, 1.45, -5.0], yard: [8.9, 1.3, -7.9], bathroom: [6.95, 1.4, -5.0], study: [3.5, 1.5, -5.1], unused: [6.75, 1.5, 1.9] };
+const EYES = { main: [2.85, 1.45, 2.3], kitchen: [2.3, 1.45, -1.3], hall: [7.8, 1.4, -0.85], porch: [9.25, 1.45, -5.0], yard: [8.9, 1.3, -7.9], bathroom: [7.15, 1.4, -5.5], study: [3.5, 1.5, -5.1], unused: [6.75, 1.5, 1.9] };
 // The parts of the house whose lamps can be on together: the hall is always one of them. The
 // gabinet and the unused room are never lit along with the east or each other, and have as
 // many lamps of each kind, so that they can do with the shaders there are for that.
@@ -48,8 +48,8 @@ export class Lighting {
     this.windows = [spot(cx - 0.45, 1.95, 2.9, 1.0), spot(cx + 0.45, 1.55, 2.3, 0.9), spot(cx, 2.15, 2.6, 0.4)];
     this.pane = spot(K.x0 + 0.34, 1.75, 2.2, -1.35, (PANE.z0 + PANE.z1) / 2, 1024);
     this.porchWindow = spot(PORCH.x1 - 0.3, 1.8, 8.6, -4.3, -4.8, 1024);
-    this.bathWindow = spot((BATH_WIN.x0 + BATH_WIN.x1) / 2, 1.8, 6.3, -4.4, -6.82, 1024);
-    this.bathWindow.shadow.camera.near = 0.8;
+    this.bathWindow = spot((BATH_WIN.x0 + BATH_WIN.x1) / 2 + 0.1, 1.85, 7.15, -4.9, -6.84, 1024);
+    this.bathWindow.shadow.camera.near = 0.3;
     const sx = (STUDY_WIN.x0 + STUDY_WIN.x1) / 2;
     this.studyWindows = [[-0.3, 1.5, 3.6, -4.8], [0.3, 1.75, 3.9, -4.4], [0, 1.95, 2.9, -4.9]].map(([dx, y, tx, tz]) => spot(sx + dx, y, tx, tz, STUDY.z0 + 0.3, 1024));
     const ux = (UNUSED_WIN.x0 + UNUSED_WIN.x1) / 2;

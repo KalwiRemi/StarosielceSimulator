@@ -813,7 +813,7 @@ export const bathTiles = (wide, high, { seed, base, tints, bands = [], soot = 0.
   for (let i = 0; i < chips; i++) { g.globalAlpha = 0.5 + r() * 0.5; g.fillStyle = r() < 0.6 ? '#e9e6d8' : '#23382a'; const x = r() * w, y = r() * h, q = 1 + r() ** 3 * 5; g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(x + Math.cos(k * 1.05) * q * (0.4 + r()), y + Math.sin(k * 1.05) * q * (0.6 + r() * 1.4)); g.fill(); }
   for (const at of smears) for (let i = 0; i < 90; i++) { const y = r() * h, q = 2 + r() * 8; g.globalAlpha = 0.5 + r() * 0.5; g.fillStyle = r() < 0.7 ? '#17382c' : '#c9c4ae'; g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(at * 440 + (r() - 0.35) * 16 + Math.cos(k * 1.05) * q * (0.3 + r()), y + Math.sin(k * 1.05) * q * (0.5 + r())); g.fill(); }
   g.globalAlpha = 1;
-  speckle(g, w, h, r, 1500, ['#1c1a12', '#574b2c'], [1, 4], 0.3);
+  speckle(g, w, h, r, 420, ['#1c1a12', '#574b2c'], [1, 3], 0.3);
   if (soot > 0.9) for (let i = 0; i < 700; i++) { g.globalAlpha = 0.3 + r() * 0.5; g.fillStyle = '#171410'; const q = 1 + r() * 3; g.fillRect(r() * w, h - r() ** 1.7 * 420, q, q); }
   g.globalAlpha = 1;
   const f = g.createLinearGradient(0, h, 0, h - 270);
@@ -822,12 +822,13 @@ export const bathTiles = (wide, high, { seed, base, tints, bands = [], soot = 0.
   if (corner) { const x = corner > 0 ? 0 : w, k = g.createLinearGradient(x, 0, x + Math.sign(corner) * 330, 0); k.addColorStop(0, `rgba(40,30,14,${Math.abs(corner)})`); k.addColorStop(1, 'rgba(40,30,14,0)'); g.fillStyle = k; g.fillRect(0, 0, w, h); }
 });
 
-// Metre of five-centimetre mosaic, brick brown under the dirt with stray cream pieces.
+// Metre of five-centimetre mosaic, dark brick red under the dirt with cream pieces let in
+// every fourth place.
 export const mosaic = () => make(1024, 1024, (g, w, h) => {
   const r = rng(631), n = 20, t = w / n;
   fill(g, '#2a1610', w, h);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    g.fillStyle = r() < 0.05 ? ['#cdb98e', '#b9a67c', '#d8c9a4'][(r() * 3) | 0] : ['#7d3f22', '#6d331b', '#8a4a2a', '#5b2a18', '#75391d'][(r() * 5) | 0];
+    g.fillStyle = (i % 4 === 0 && j % 4 === 0) || (i % 4 === 2 && j % 4 === 2) ? ['#b3a78f', '#9d9079', '#bdb29b'][(r() * 3) | 0] : ['#5e261a', '#522016', '#682c1e', '#461a12', '#582318'][(r() * 5) | 0];
     g.fillRect(i * t + 2, j * t + 2, t - 4, t - 4);
   }
   blotches(g, w, h, r, 60, '#150c08', [40, 220], 0.55);
@@ -842,41 +843,16 @@ export const dampCeiling = () => make(1024, 1024, (g, w, h) => {
   speckle(g, w, h, r, 1500, ['#54564a', '#e2dacb'], [1, 5], 0.2);
 });
 
-// Old bath enamel seen from above, tap end on the left: rust runs and a grey tide.
-export const bathEnamel = () => make(1024, 512, (g, w, h) => {
-  const r = rng(635);
-  fill(g, '#dbd0b9', w, h);
-  blotches(g, w, h, r, 26, '#efe8d8', [50, 180], 0.4);
-  blotches(g, w, h, r, 20, '#a08d6c', [30, 150], 0.3);
-  blotches(g, w * 0.5, h, r, 12, '#8d6a3e', [14, 60], 0.36);
-  for (let i = 0; i < 26; i++) { g.globalAlpha = 0.06 + r() * 0.14; g.fillStyle = '#7f5a30'; g.fillRect(r() * w * 0.45, h * (0.25 + r() * 0.5), 30 + r() * 130, 2 + r() * 5); }
-  g.globalAlpha = 1;
-  speckle(g, w, h, r, 500, ['#6d5531', '#4c4334'], [1, 5], 0.3);
-});
-
-// Underside of the lavatory lid, mark of the seat baked into it.
-export const grimyLid = () => make(512, 580, (g, w, h) => {
-  const r = rng(637);
-  fill(g, '#cfc3ab', w, h);
-  blotches(g, w, h, r, 20, '#e9e1ce', [40, 140], 0.5);
-  for (let i = 0; i < 90; i++) { const s = (r() * 4) | 0, k = r() * 46, x = s === 0 ? k : s === 1 ? w - k : r() * w, y = s === 2 ? k : s === 3 ? h - k : r() * h, q = 8 + r() * 34, c = g.createRadialGradient(x, y, 0, x, y, q); c.addColorStop(0, `rgba(104,62,24,${0.3 + r() * 0.4})`); c.addColorStop(1, 'rgba(104,62,24,0)'); g.fillStyle = c; g.fillRect(x - q, y - q, q * 2, q * 2); }
-  g.lineWidth = 9; g.strokeStyle = 'rgba(92,58,28,.8)'; g.beginPath(); g.ellipse(w / 2, h * 0.44, w * 0.37, h * 0.35, 0, 0, 7); g.stroke();
-  g.lineWidth = 26; g.strokeStyle = 'rgba(120,84,44,.25)'; g.stroke();
-  speckle(g, w, h, r, 380, ['#3d2a16', '#6f4c26', '#8b8066'], [2, 7], 0.5);
-});
-
-// Out of the bathroom window: white sky, bluish growth, the neighbour's lean-to and its strut.
-export const bathView = () => make(1024, 700, (g, w, h) => {
-  const r = rng(639);
-  fill(g, '#ffffff', w, h);
-  g.fillStyle = '#a9c4dc'; g.beginPath(); g.moveTo(0, h * 0.68); g.lineTo(w * 0.2, h * 0.73); g.lineTo(w * 0.42, h * 0.52); g.lineTo(w * 0.62, h * 0.24); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-  for (let i = 0; i < 900; i++) { g.globalAlpha = 0.25 + r() * 0.4; g.fillStyle = ['#7f9fbe', '#6c8cab', '#dbeaf7', '#8fb0cb'][(r() * 4) | 0]; const x = r() * w * 0.7, q = 5 + r() * 20; g.beginPath(); g.ellipse(x, h * (x > w * 0.35 ? 0.36 : 0.7) + r() * h * 0.55, q, q * 0.6, r() * 3, 0, 7); g.fill(); }
-  g.globalAlpha = 1;
-  g.fillStyle = '#8ea9c6'; g.beginPath(); g.moveTo(w * 0.7, 0); g.lineTo(w * 0.77, 0); g.lineTo(w * 0.72, h); g.lineTo(w * 0.64, h); g.fill();
-  g.fillStyle = '#5b6f74'; g.beginPath(); g.moveTo(w * 0.77, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w * 0.72, h); g.fill();
-  g.fillStyle = '#34434a'; g.fillRect(w * 0.84, h * 0.5, w * 0.16, h * 0.07); g.fillRect(w * 0.9, h * 0.5, w * 0.022, h * 0.4); g.fillRect(w * 0.76, h * 0.84, w * 0.24, h * 0.05);
-  g.strokeStyle = '#a08f96'; g.lineWidth = 24; g.beginPath(); g.moveTo(w * 0.76, h * 0.86); g.lineTo(w * 0.98, h * 0.02); g.stroke();
-  for (const k of [3, 6, 10]) soften(g, w, h, k);
+// The bathroom window: frosted panes with nothing but light and a green blur behind them,
+// runs of dirty water down the one on the right.
+export const bathView = () => make(1024, 620, (g, w, h) => {
+  const r = rng(639), k = g.createLinearGradient(0, 0, w, 0);
+  k.addColorStop(0, '#f6fbf8'); k.addColorStop(0.45, '#eef4ee'); k.addColorStop(0.55, '#dbe6de'); k.addColorStop(1, '#a9b9b2'); g.fillStyle = k; g.fillRect(0, 0, w, h);
+  blotches(g, w, h, r, 26, '#b9cdb4', [60, 200], 0.22); blotches(g, w, h, r, 16, '#ffffff', [60, 180], 0.4);
+  g.fillStyle = 'rgba(96,120,98,.4)'; for (let i = 0; i < 260; i++) { const x = r() * w, q = 8 + r() * 28; g.globalAlpha = 0.1 + 0.3 * (x / w); g.beginPath(); g.ellipse(x, h * (0.45 + r() * 0.55), q, q * 0.7, r() * 3, 0, 7); g.fill(); }
+  g.globalAlpha = 1; for (const n of [3, 8, 14]) soften(g, w, h, n);
+  for (let i = 0; i < 30; i++) { const x = w * (0.52 + r() * 0.48); g.globalAlpha = 0.1 + r() * 0.25; g.fillStyle = r() < 0.5 ? '#f4f8f4' : '#7d8d84'; g.fillRect(x, h * r() * 0.3, 2 + r() * 8, h * (0.3 + r() * 0.6)); }
+  g.globalAlpha = 1; speckle(g, w, h, r, 700, ['#ffffff', '#6f7d74'], [1, 3], 0.35);
 });
 
 // Pane of a door with daylight behind it, papered over from below; the paper is torn along

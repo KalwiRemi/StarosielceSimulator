@@ -5,6 +5,7 @@ import * as T from './textures.js';
 import { BACK_DOOR } from './kitchenEast.js';
 import { H, K, decks, enclose } from './shell.js';
 import * as P from './hallPaint.js';
+import { lobbyPaint } from './bathPaint.js';
 import { SwingDoor, doorLeaf, doorway } from './doors.js';
 import { casing, face, leaf } from './joinery.js';
 import { buildHallThings } from './hallThings.js';
@@ -12,7 +13,7 @@ import { box, cyl, mesh, mat, texMat, group, at, surface, weld, n3 } from './sha
 
 export const HALL = { x0: 5.12, x1: 10.5, z0: -1.9, z1: 0.13 };
 export const PASSAGE = { x0: 8.06, x1: 9.78, z0: -2.96, z1: -2.0 };
-export const ANTE = { x0: 6.9, x1: 7.97, z0: -3.55, z1: PASSAGE.z1 }; // passage to the bathroom
+export const ANTE = { x0: 6.9, x1: 7.97, z0: -4.35, z1: PASSAGE.z1 }; // passage to the bathroom
 export const HALL_LAMP = { x: 7.45, y: 2.08, z: -0.88 };
 // Openings along x: hall to passage, passage to porch; then the unused room's, through a
 // wall as far as `out`.
@@ -88,10 +89,10 @@ function passage() {
   return g;
 }
 
-// Nothing in the footage shows this passage lit.
+// Painted over the same green as the bathroom beyond; nothing in the footage shows it lit.
 function ante() {
   const g = new THREE.Group();
-  g.add(enclose(ANTE, texMat(T.oldPaint('#a8977a'), 0.8), { n: [[...TO_BATH.gap, 0, TO_BATH.top]], s: [[...TO_ANTE.gap, 0, TO_ANTE.top]] }));
+  g.add(enclose(ANTE, texMat(lobbyPaint(), 0.4), { n: [[...TO_BATH.gap, 0, TO_BATH.top]], s: [[...TO_ANTE.gap, 0, TO_ANTE.top]] }));
   g.add(decks(ANTE, texMat(T.wornLino('#6b6a52', '#8f8d6e', '#33311f', 645), 0.5), texMat(T.oldPaint('#9d9074'), 0.9), 1.3));
   return g;
 }
