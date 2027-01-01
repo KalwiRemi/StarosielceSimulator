@@ -24,8 +24,9 @@ function read(table, x) {
 }
 
 // The visitor's clock is read as if it hung on the wall of the house.
+export const onTheWall = (date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds());
 function moment(date) {
-  const wall = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds());
+  const wall = onTheWall(date);
   const ahead = (t) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: PLACE.zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(t).map((q) => [q.type, +q.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(t / 6e4) * 6e4; };
   return wall - ahead(wall - 36e5);
 }
@@ -39,21 +40,35 @@ export function sunAt(date) {
   return new THREE.Vector3(-Math.cos(dec) * Math.sin(hour), Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(hour), -(Math.cos(lat) * Math.sin(dec) - Math.sin(lat) * Math.cos(dec) * Math.cos(hour)));
 }
 
-// Under a sun in that direction, the sky brightest towards `glow`:
+// Under a sun in that direction, the sky brightest towards `glow`, in that weather and season:
 //   light, beam   daylight and sunshine, 1 as in the footage
+//   clear         how much of the sunshine gets through the clouds
+//   overcast      how far the sky is one grey ceiling
 //   low           0 to 1 as the sun nears the horizon and turns orange
 //   soft          0 to 1 as the shade gets to be as bright as what the sun still reaches
 //   dusk, night   0 to 1 as the rooms come to depend on their lamps, as the sky goes dark
-//   lamps         which of the two sets of lamps is on
-function under(sun, glow = sun) {
-  const height = radToDeg(Math.asin(clamp(sun.y, -1, 1)));
-  return { sun, glow, height, light: read(LIGHT, height), beam: read(BEAM, height), low: 1 - smoothstep(height, 0, 16), soft: 1 - smoothstep(height, 4, 30), dusk: 1 - smoothstep(height, -6, 5), night: 1 - smoothstep(height, -10, -3), lamps: height < LAMPS_ON ? 'night' : 'day' };
+//   mist          how much the air hides, be it fog or what is coming down
+//   lamps         which of the two sets of lamps is on, sooner under dark clouds
+function under(sun, glow, weather, season) {
+  const height = radToDeg(Math.asin(clamp(sun.y, -1, 1))), { cloud, fog, rain, snow, cover } = weather;
+  const overcast = smoothstep(cloud, 0.3, 0.9), clear = (1 - smoothstep(cloud, 0.35, 0.85)) * (1 - 0.9 * fog), gloom = (1 - 0.4 * overcast) * (1 - 0.25 * Math.max(rain, snow)) * (1 - 0.2 * fog) * (1 + 0.12 * cover), seen = height - 2 * overcast;
+  return {
+    sun, glow, height, weather, season, clear, overcast, light: read(LIGHT, height) * gloom, beam: read(BEAM, height) * clear,
+    low: (1 - smoothstep(height, 0, 16)) * (1 - 0.85 * overcast), soft: Math.max(1 - smoothstep(height, 4, 30), overcast, fog), dusk: 1 - smoothstep(seen, -6, 5), night: 1 - smoothstep(height, -10, -3),
+    mist: Math.max(fog, 0.5 * snow, 0.3 * rain), lamps: seen < LAMPS_ON ? 'night' : 'day',
+  };
 }
-export const skyAt = (date) => under(sunAt(date));
-export const FIXED = { day: under(REFERENCE, HAZE), night: under(new THREE.Vector3(0, -1, 0)) };
+// The sky at that moment or, with `mood`, by the day or the night of the footage.
+const FILMED = { day: [REFERENCE, HAZE], night: [new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -1, 0)] };
+export function skyAt(date, weather, season, mood) {
+  const sun = mood ? FILMED[mood] : [sunAt(date)];
+  return under(sun[0], sun[1] ?? sun[0], weather, season);
+}
 
 // Whether the light has changed enough from one to the other for it to show.
-export const differs = (a, b) => a.lamps !== b.lamps || Math.abs(Math.log((a.light + 0.003) / (b.light + 0.003))) > 0.04 || Math.abs(a.dusk - b.dusk) > 0.02 || Math.abs(a.night - b.night) > 0.02 || (Math.max(a.beam, b.beam) > 0 && a.sun.angleTo(b.sun) > 0.007);
+export const differs = (a, b) => a.lamps !== b.lamps || Math.abs(Math.log((a.light + 0.003) / (b.light + 0.003))) > 0.04 || Math.abs(a.dusk - b.dusk) > 0.02 || Math.abs(a.night - b.night) > 0.02 || Math.abs(a.clear - b.clear) > 0.04 || (Math.max(a.beam, b.beam) > 0 && a.sun.angleTo(b.sun) > 0.007);
+// The same for what it looks like out of doors.
+export const looksOther = (a, b) => differs(a, b) || ['cloud', 'fog', 'cover'].some((k) => Math.abs(a.weather[k] - b.weather[k]) > 0.04);
 
 // Settings are numbers, colours or pairs of them: mix two lots, t of the way.
 export function mix(a, b, t) {
@@ -72,7 +87,7 @@ export const sunColor = (sky) => SUNSET[0].clone().lerp(SUNSET[1], 1 - smoothste
 // sun is, orange there when it is low, blue once it has gone.
 const facing = (dir, side) => Math.max(0, dir.dot(SIDES[side]));
 export function through(sky, side) {
-  const shine = facing(sky.sun, side) * smoothstep(sky.height, -1, 3), much = (0.7 + 0.6 * shine) / (0.7 + 0.6 * facing(REFERENCE, side));
+  const shine = facing(sky.sun, side) * smoothstep(sky.height, -1, 3) * sky.clear, much = (0.7 + 0.6 * shine) / (0.7 + 0.6 * facing(REFERENCE, side));
   const color = new THREE.Color('#ffffff').lerp(sunColor(sky), sky.low * smoothstep(sky.height, -4, 1) * (0.2 + 0.75 * shine)).lerp(BLUE, 0.8 * (1 - smoothstep(sky.height, -4, 2)));
   return color.multiplyScalar(much);
 }

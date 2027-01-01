@@ -7,7 +7,8 @@ import * as T from '../room/textures.js';
 import { box, cyl, cable, heap, mat, texMat, mesh, group, at, n3 } from '../room/shapes.js';
 import { Batch, cards } from './kit.js';
 import * as P from './paint.js';
-import { brush, grass, tree } from './plants.js';
+import { bare, brush, grass, tree } from './plants.js';
+import { crown, fallen } from './season.js';
 
 // Face of the wall, its ends, one of its posts and the distance between them; the step up.
 export const WALL = { x: -3.05, z0: -28.45, z1: 14.0, post: -8.4, bay: 2.06, top: 2.2, step: -10.4 };
@@ -90,7 +91,7 @@ function vine() {
   b.tube([[X + 0.5, 1.3, -9.8, 0.018], [X + 0.75, 1.02, -10.4, 0.018], [X + 0.9, 1.0, -11.2, 0.017], [X + 0.8, 1.3, -12.2, 0.013]], '#33241e', 6).tube([[X + 0.4, 1.5, -9.9, 0.015], [X + 0.8, 1.12, -10.7, 0.015], [X + 1.1, 1.2, -11.6, 0.013]], '#33241e', 6);
   for (const [a, c, k] of [[[0.15, 1.15, -8.0], [0.3, 0.25, -8.75], 0.011], [[0.2, 0.35, -7.95], [0.25, 1.35, -8.85], 0.008], [[0.3, 0.6, -7.8], [0.35, 0.3, -8.7], 0.01], [[0.1, 1.1, -8.15], [0.25, 1.28, -9.2], 0.009], [[0.15, 1.0, -8.3], [0.3, 1.2, -9.3], 0.007], [[0.05, 1.55, -8.25], [0.12, 1.05, -8.75], 0.006], [[0.35, 0.1, -8.1], [0.3, 0.75, -8.7], 0.009], [[0.1, 1.75, -9.1], [0.2, 1.25, -9.3], 0.01], [[0.3, 2.0, -10.9], [0.4, 1.55, -11.1], 0.012], [[0.25, 1.95, -9.5], [0.3, 1.6, -9.65], 0.007]]) b.rod([X + a[0], a[1], a[2] + 0.6], [X + c[0], c[1], c[2] + 0.6], k, k * 0.55, '#3d302a', 5);
   brush(b, 1124, X + 0.35, -8.0, 0.3, 0.75, 0.45, 60, ['#6b5547', '#8a7260', '#4a3a30']);
-  g.add(b.build(mat('#ffffff', 0.85)), cards(dry, leafy(P.withered()), { fan: 3, tilt: 0.6, seed: 1125, roll: 0.9 }), cards(green, leafy(P.vineLeaf()), { fan: 2, seed: 1126 }));
+  g.add(bare(b, mat('#ffffff', 0.85)), cards(dry, leafy(P.withered()), { fan: 3, tilt: 0.6, seed: 1125, roll: 0.9, kind: 'vine' }), cards(green, leafy(P.vineLeaf()), { fan: 2, seed: 1126, kind: 'vine' }));
   return g;
 }
 
@@ -98,7 +99,7 @@ function vine() {
 // hanging from the wire between that and the eaves.
 function runners() {
   const g = new THREE.Group(), b = new Batch(), tangle = new Batch(), r = T.rng(1131), leaves = [], dead = [], X = -0.5, Z = -10.35, bark = '#857a6a';
-  const onTwig = (q) => { if (r() < 0.1) leaves.push({ p: [q.x, q.y, q.z], n: [r() - 0.5, 0.5, r() - 0.5], s: 0.2 + r() * 0.14, c: shaded(r, ['#4a5a2e', '#39482a', '#6a6a36', '#4b4a30']) }); };
+  const more = crown(leaves, 1138, 0.32, 0.27, 'fruit'), onTwig = (q) => { more(q); if (r() < 0.1) leaves.push({ p: [q.x, q.y, q.z], n: [r() - 0.5, 0.5, r() - 0.5], s: 0.2 + r() * 0.14, c: shaded(r, ['#4a5a2e', '#39482a', '#6a6a36', '#4b4a30']) }); };
   tree(b, 1132, X, Z, { h: 4.4, girth: 0.062, lean: [0.02, 0.03], limbs: 7, from: 0.35, reach: 0.4, color: bark, onTwig });
   tree(b, 1133, X - 0.07, Z - 0.05, { h: 4.0, girth: 0.045, lean: [-0.32, 0.14], limbs: 6, from: 0.4, reach: 0.4, color: bark, onTwig });
   tree(b, 1134, X + 0.03, Z - 0.1, { h: 3.8, girth: 0.042, lean: [0.1, -0.35], limbs: 6, from: 0.4, reach: 0.4, color: bark, onTwig });
@@ -117,14 +118,14 @@ function runners() {
     for (let i = 0; i < n; i++) { const y = low + (top.y - low) * (i / n), p = sway(y); dead.push({ p: [p[0] + (r() - 0.5) * 0.05, y - 0.02, p[2] + (r() - 0.5) * 0.05], n: [1, (r() - 0.5) * 0.9, (r() - 0.5) * 2.2], s: 0.07 + r() * 0.06, c: shaded(r, ['#5b4c36', '#453a27', '#6f5b3c', '#3c3628'], 0.6, 0.5) }); }
   }
   for (let i = 0; i < 120; i++) { const p = wire.getPoint(0.25 + r() * 0.75); dead.push({ p: [p.x + (r() - 0.5) * 0.25, p.y + (r() - 0.6) * 0.25, p.z + (r() - 0.5) * 0.25], n: [r() - 0.5, 0.2, r() - 0.5], s: 0.08 + r() * 0.07, c: shaded(r, ['#55472f', '#4a5030', '#6d5c42'], 0.6, 0.5) }); }
-  g.add(b.build(texMat(P.bark(), 0.95)), tangle.build(mat('#ffffff', 0.9)), cards(leaves, leafy(P.foliage()), { fan: 3, seed: 1136 }), cards(dead, leafy(P.vineLeaf()), { fan: 1, tilt: 0.3, seed: 1137 }));
+  g.add(bare(b, texMat(P.bark(), 0.95)), bare(tangle, mat('#ffffff', 0.9)), cards(leaves, leafy(P.foliage()), { fan: 3, seed: 1136, kind: 'fruit' }), cards(dead, leafy(P.vineLeaf()), { fan: 1, tilt: 0.3, seed: 1137, kind: 'vine' }));
   return g;
 }
 
 // Fruit trees down the strip. The nearest forks at head height and hangs its twigs over.
 function orchard() {
   const g = new THREE.Group(), b = new Batch(), leaves = [], r = T.rng(1141), black = '#4b4038';
-  const dress = (hues, chance, size = 0.24, hang = 0) => (q) => { if (r() < chance) leaves.push({ p: [q.x + (r() - 0.5) * 0.12, q.y - 0.04 - hang * r(), q.z + (r() - 0.5) * 0.12], n: [r() - 0.5, 0.55, r() - 0.5], s: size * (0.75 + r() * 0.6), c: shaded(r, hues, 1.0, 0.7) }); };
+  const more = crown(leaves, 1160, 0.3, 0.26, 'fruit'), dress = (hues, chance, size = 0.24, hang = 0) => (q) => { more(q); if (r() < chance) leaves.push({ p: [q.x + (r() - 0.5) * 0.12, q.y - 0.04 - hang * r(), q.z + (r() - 0.5) * 0.12], n: [r() - 0.5, 0.55, r() - 0.5], s: size * (0.75 + r() * 0.6), c: shaded(r, hues, 1.0, 0.7) }); };
   const olive = ['#3c5228', '#51622f', '#2f4424', '#6a6a34', '#6f5b34'], lush = ['#3a6a30', '#2c5529', '#4c7c36', '#57803a'], gold = ['#8c9a3e', '#a3a648', '#6f8a35', '#5c7a30'];
   b.tube([[-2.08, 0, -4.5, 0.11], [-2.07, 0.12, -4.5, 0.085], [-2.05, 0.9, -4.53, 0.074], [-2.1, 1.6, -4.5, 0.072], [-2.09, 1.98, -4.5, 0.078]], black, 10);
   b.tube([[-2.09, 1.92, -4.5, 0.062], [-2.08, 2.25, -4.3, 0.052], [-2.02, 2.55, -4.22, 0.056], [-1.9, 2.72, -4.42, 0.05], [-1.7, 2.95, -4.85, 0.042], [-1.5, 3.4, -5.1, 0.03]], black, 9);
@@ -139,7 +140,7 @@ function orchard() {
   tree(b, 1155, -0.2, 11.9, { h: 4.2, girth: 0.065, lean: [-0.12, 0.05], limbs: 11, from: 0.35, reach: 0.45, color: black, onTwig: dress(gold, 0.45) });
   bush(leaves, 1156, -2.45, 0.55, 2.9, [0.4, 0.6, 0.8], 90, lush); bush(leaves, 1157, -2.4, 0.5, 6.9, [0.45, 0.6, 0.7], 80, gold);
   brush(b, 1158, -2.0, 6.0, 0.6, 0.55, 0.6, 90);
-  g.add(b.build(texMat(P.bark(), 0.95)), cards(leaves, leafy(P.foliage()), { fan: 3, seed: 1159 }));
+  g.add(bare(b, texMat(P.bark(), 0.95)), cards(leaves, leafy(P.foliage()), { fan: 3, seed: 1159, kind: 'fruit' }));
   return g;
 }
 
@@ -168,7 +169,8 @@ function undergrowth() {
   const S = [-1.2, 0, -7.55];
   b.tube([[S[0], 0, S[2], 0.085], [S[0] + 0.01, 0.16, S[2], 0.07], [S[0] - 0.02, 0.27, S[2] + 0.01, 0.085], [S[0], 0.36, S[2], 0.05], [S[0], 0.37, S[2], 0]], '#4a4038', 9).tube([[S[0], 0.24, S[2], 0.035], [S[0] - 0.1, 0.34, S[2] + 0.14, 0.022], [S[0] - 0.12, 0.44, S[2] + 0.24, 0.012]], '#4a4038', 6).tube([[S[0], 0.22, S[2], 0.03], [S[0] + 0.05, 0.3, S[2] - 0.16, 0.018], [S[0] + 0.03, 0.4, S[2] - 0.22, 0.01]], '#4a4038', 6).rod([S[0], 0.34, S[2]], [S[0] - 0.02, 0.58, S[2] - 0.04], 0.006, 0.004, '#7f8a3a', 4);
   for (let i = 0; i < 9; i++) herbs.push({ p: [S[0] - 0.02 + (r() - 0.5) * 0.14, 0.48 + r() * 0.16, S[2] - 0.04 + (r() - 0.5) * 0.14], n: [r() - 0.5, 1, r() - 0.5], s: 0.11 + r() * 0.05, c: shaded(r, ['#b9cf3e', '#9fbf34'], 0.85, 0.3) });
-  g.add(b.build(texMat(P.bark(), 0.95)), cards(herbs, leafy(P.foliage()), { fan: 3, tilt: 0.5, seed: 1162 }), cards(litter, leafy(P.vineLeaf()), { fan: 1, tilt: 0.2, seed: 1163 }), grass(turf, leafy(P.blades())));
+  fallen(litter, 1164, [-2.8, -0.1, -7.2, 13.5], 900, 0.08);
+  g.add(bare(b, texMat(P.bark(), 0.95)), cards(herbs, leafy(P.foliage()), { fan: 3, tilt: 0.5, seed: 1162, kind: 'herb' }), cards(litter, leafy(P.vineLeaf()), { fan: 1, tilt: 0.2, seed: 1163, kind: 'litter' }), grass(turf, leafy(P.blades())));
   return g;
 }
 
@@ -204,12 +206,12 @@ function neighbours() {
   b.rod([-14.5, 5.3, -4.9], [-14.5, 6.9, -4.9], 0.02, 0.02, '#6b6f74', 4);
   g.add(b.build(mat('#ffffff', 0.55)));
   // bushes and trees against the far side of the wall
-  const twigs = new Batch(), leaves = [], needles = [], onTwig = (hues, k) => (q) => { if (r() < k) leaves.push({ p: [q.x, q.y, q.z], n: [r() - 0.5, 0.7, r() - 0.5], s: 0.2 + r() * 0.14, c: shaded(r, hues, 0.9, 0.5) }); };
+  const twigs = new Batch(), leaves = [], needles = [], more = crown(leaves, 1180, 0.3, 0.3, 'fruit'), onTwig = (hues, k) => (q) => { more(q); if (r() < k) leaves.push({ p: [q.x, q.y, q.z], n: [r() - 0.5, 0.7, r() - 0.5], s: 0.2 + r() * 0.14, c: shaded(r, hues, 0.9, 0.5) }); };
   const gold = ['#a9ab55', '#8d9a48', '#c0b866', '#7d8a44'], dull = ['#6c7a48', '#5a6840', '#84874e'];
   tree(twigs, 1173, -6.1, -8.1, { h: 2.75, girth: 0.04, limbs: 8, from: 0.3, reach: 0.25, onTwig: onTwig(gold, 0.22) }); tree(twigs, 1174, -6.3, -9.7, { h: 3.15, girth: 0.04, limbs: 9, from: 0.3, reach: 0.28, onTwig: onTwig(dull, 0.24) }); tree(twigs, 1175, -7.0, -12.2, { h: 2.6, girth: 0.04, limbs: 9, from: 0.3, reach: 0.3, onTwig: onTwig(gold, 0.3) });
-  bush(leaves, 1176, -8.6, 2.9, -15.2, [2.1, 2.0, 1.9], 620, ['#8fa044', '#a3ae50', '#7a8c3c', '#b5b55e'], 0.5); tree(twigs, 1177, -8.6, -15.2, { h: 4, girth: 0.11, limbs: 8, levels: 2 });
+  bush(leaves, 1176, -8.6, 2.9, -15.2, [2.1, 2.0, 1.9], 620, ['#8fa044', '#a3ae50', '#7a8c3c', '#b5b55e'], 0.5); tree(twigs, 1177, -8.6, -15.2, { h: 4, girth: 0.11, limbs: 8, levels: 2, onTwig: crown(leaves, 1181, 0.5, 0.5, 'fruit') });
   for (let i = 0; i < 380; i++) { const t = r() ** 0.7, a2 = r() * 6.28, k = (1 - t) * 1.5 * (0.6 + r() * 0.5); needles.push({ p: [-17 + Math.cos(a2) * k, 1 + t * 5.4, -18.2 + Math.sin(a2) * k], n: [Math.cos(a2), 0.4, Math.sin(a2)], s: 0.4 + r() * 0.35, c: shaded(r, ['#2f4436', '#24372c', '#3a5240']) }); }
-  g.add(twigs.build(texMat(P.bark(), 0.95)), cards(leaves, leafy(P.foliage()), { fan: 3, seed: 1178 }), cards(needles, leafy(P.sprig()), { fan: 3, seed: 1179 }));
+  g.add(bare(twigs, texMat(P.bark(), 0.95)), cards(leaves, leafy(P.foliage()), { fan: 3, seed: 1178, kind: 'fruit' }), cards(needles, leafy(P.sprig()), { fan: 3, seed: 1179 }));
   return g;
 }
 

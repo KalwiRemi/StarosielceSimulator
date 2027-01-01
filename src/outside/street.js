@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import * as T from '../room/textures.js';
 import { box, rbox, cyl, mat, texMat, mesh, group, at } from '../room/shapes.js';
-import { Batch } from './kit.js';
+import { Batch, cards } from './kit.js';
 import * as P from './paint.js';
-import { tree } from './plants.js';
+import { bare, tree } from './plants.js';
+import { crown } from './season.js';
 
 export const GATE = 14.1;
 const GREEN = '#12513e';
@@ -74,12 +75,13 @@ function distance() {
   for (const [x, z, h] of [[14.6, 30, 10], [22, 36, 9], [3, 34, 9], [-8, 30, 9], [29, 30, 10]]) { b.rod([x, 0, z], [x, h, z], 0.09, 0.06, steel, 6); if (h < 10) b.bar([x, h - 0.1, z], [x + 1.4, h + 0.1, z], 0.08, 0.05, steel); }
   for (const y of [6.6, 7.4]) for (const z of [41, 43.5]) b.rod([-40, y, z], [60, y, z], 0.02, 0.02, steel, 3);
   g.add(b.build(mat('#ffffff', 0.7)));
+  const leaves = [], near = crown(leaves, 1030, 0.3, 0.6), far = crown(leaves, 1032, 0.6, 1.1);
   // trees on the verge, limewashed and hard pruned, and scrub along the line
-  tree(wood, 1001, 11.35, 14.95, { h: 4.6, girth: 0.17, lean: [0.12, 0.05], limbs: 7, from: 0.3, reach: 0.65, cut: true, lime: 1.2 }); wood.rod([11.45, 1.15, 14.98], [12.2, 2.75, 14.8], 0.1, 0.09, '#5b5046', 9);
-  tree(wood, 1002, 9.1, 15.1, { h: 6.5, girth: 0.16, limbs: 10, lime: 1.2 }); tree(wood, 1003, 6.4, 15.0, { h: 6, girth: 0.17, lean: [0.18, 0], limbs: 10, lime: 1.2 }); tree(wood, 1004, 3.2, 15.1, { h: 6.5, girth: 0.17, limbs: 10, lime: 1.2 }); tree(wood, 1005, -1, 15.1, { h: 6, girth: 0.17, limbs: 9, lime: 1.2 }); tree(wood, 1006, 20.8, 15.2, { h: 7, girth: 0.17, limbs: 10, lime: 1.2 });
+  tree(wood, 1001, 11.35, 14.95, { h: 4.6, girth: 0.17, lean: [0.12, 0.05], limbs: 7, from: 0.3, reach: 0.65, cut: true, lime: 1.2, onTwig: near }); wood.rod([11.45, 1.15, 14.98], [12.2, 2.75, 14.8], 0.1, 0.09, '#5b5046', 9);
+  tree(wood, 1002, 9.1, 15.1, { h: 6.5, girth: 0.16, limbs: 10, lime: 1.2, onTwig: near }); tree(wood, 1003, 6.4, 15.0, { h: 6, girth: 0.17, lean: [0.18, 0], limbs: 10, lime: 1.2, onTwig: near }); tree(wood, 1004, 3.2, 15.1, { h: 6.5, girth: 0.17, limbs: 10, lime: 1.2, onTwig: near }); tree(wood, 1005, -1, 15.1, { h: 6, girth: 0.17, limbs: 9, lime: 1.2, onTwig: near }); tree(wood, 1006, 20.8, 15.2, { h: 7, girth: 0.17, limbs: 10, lime: 1.2, onTwig: near });
   const r = T.rng(1007);
-  for (let i = 0; i < 16; i++) tree(wood, 1010 + i, -20 + i * 3.4 + r() * 2, 25 + r() * 10, { h: 3 + r() * 3.5, girth: 0.08, limbs: 7, levels: 2, reach: 0.6 });
-  g.add(wood.build(texMat(P.bark(), 0.95)));
+  for (let i = 0; i < 16; i++) tree(wood, 1010 + i, -20 + i * 3.4 + r() * 2, 25 + r() * 10, { h: 3 + r() * 3.5, girth: 0.08, limbs: 7, levels: 2, reach: 0.6, onTwig: far });
+  g.add(bare(wood, texMat(P.bark(), 0.95)), cards(leaves, new THREE.MeshStandardMaterial({ map: P.foliage(), roughness: 1, alphaTest: 0.45, side: THREE.DoubleSide }), { fan: 3, seed: 1031 }));
   return g;
 }
 

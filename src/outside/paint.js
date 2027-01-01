@@ -2,37 +2,46 @@
 import * as THREE from 'three';
 import { rng, make, fill, speckle, blotches, grain, soften } from '../room/textures.js';
 import { HAZE } from '../daylight.js';
+import { sward } from './season.js';
+
+// Canvas that is painted over again, with texture.userData.paint(...), as things change.
+function painted(w, h, draw, options) {
+  let g;
+  const texture = make(w, h, (c) => { g = c; }, options);
+  texture.userData.paint = (...now) => { g.clearRect(0, 0, w, h); draw(g, w, h, ...now); texture.needsUpdate = true; };
+  return texture;
+}
 
 // The patch of land that groundTint covers: x0, x1, z0, z1.
 export const LAND = [-14, 32, -34, 26];
 
 // What the ground is made of, seen from above: the grey concrete path past the steps, the
-// gravel drive along the house, dry grass and trodden earth.
-export const groundTint = () => make(1380, 1800, (g, w, h) => {
-  const r = rng(801), [x0, x1, z0, z1] = LAND, X = (x) => ((x - x0) / (x1 - x0)) * w, Z = (z) => ((z - z0) / (z1 - z0)) * h, m = w / (x1 - x0);
+// gravel drive along the house, dry grass and trodden earth. To be painted for the season.
+export const groundTint = () => painted(1380, 1800, (g, w, h, season) => {
+  const G = sward(season), r = rng(801), [x0, x1, z0, z1] = LAND, X = (x) => ((x - x0) / (x1 - x0)) * w, Z = (z) => ((z - z0) / (z1 - z0)) * h, m = w / (x1 - x0);
   fill(g, '#756c5c', w, h);
   const patch = (color, pts, blur) => { g.save(); g.filter = `blur(${blur}px)`; g.fillStyle = color; g.beginPath(); for (const [x, z] of pts) g.lineTo(X(x), Z(z)); g.fill(); g.restore(); };
   const dabs = (n, colors, [a, b, c, d], size, alpha) => { for (let i = 0; i < n; i++) { g.globalAlpha = alpha * (0.3 + r() * 0.7); g.fillStyle = colors[(r() * colors.length) | 0]; const s = size * m * (0.3 + r()); g.beginPath(); g.ellipse(X(a + r() * (b - a)), Z(c + r() * (d - c)), s, s * (0.4 + r() * 0.6), r() * 3, 0, 7); g.fill(); } g.globalAlpha = 1; };
-  patch('#8a7f58', [[-14, -34], [10, -34], [9.4, -11.5], [6.6, -10.2], [-14, -8]], 12);
-  dabs(900, ['#a39669', '#7d7747', '#5f6f35', '#6b5d42', '#b5a77d'], [-14, 9.4, -34, -10], 0.35, 0.5);
-  dabs(60, ['#54702c', '#4d6a2a'], [5, 11, -21, -14], 0.4, 0.6);
-  patch('#6d7045', [[-14, 4.8], [10.8, 4.8], [10.8, 14], [-14, 14]], 10);
-  dabs(700, ['#7f7f4a', '#5c6a34', '#8b7f58', '#6d6038'], [-14, 11, 4.8, 14], 0.3, 0.5);
+  patch(G('#8a7f58'), [[-14, -34], [10, -34], [9.4, -11.5], [6.6, -10.2], [-14, -8]], 12);
+  dabs(900, ['#a39669', '#7d7747', '#5f6f35', '#6b5d42', '#b5a77d'].map(G), [-14, 9.4, -34, -10], 0.35, 0.5);
+  dabs(60, ['#54702c', '#4d6a2a'].map(G), [5, 11, -21, -14], 0.4, 0.6);
+  patch(G('#6d7045'), [[-14, 4.8], [10.8, 4.8], [10.8, 14], [-14, 14]], 10);
+  dabs(700, ['#7f7f4a', '#5c6a34', '#8b7f58', '#6d6038'].map(G), [-14, 11, 4.8, 14], 0.3, 0.5);
   patch('#7a7a7b', [[7.2, -9.2], [12.6, -8.6], [12.3, -14], [11.6, -21], [9.9, -21], [9.8, -12], [7.2, -10.8]], 7);
   patch('#5d564c', [[12.4, -14], [19.2, -14], [19.2, -4], [13.4, -4], [12.2, -9]], 12);
   patch('#a99c86', [[11.1, -8.2], [13.4, -7.4], [14, -3.5], [19.2, -2], [19.2, 14.6], [11, 14.6], [11, 5]], 14);
   dabs(500, ['#c0b39c', '#93866f', '#b7aa93', '#7f745f'], [11, 19.2, -8, 14.4], 0.35, 0.35);
   for (const x of [14.6, 16.2]) patch('rgba(196,184,162,.8)', [[x - 0.3, -2], [x + 0.3, -2], [x + 0.5, 14.4], [x - 0.1, 14.4]], 9);
-  dabs(260, ['#7f7e48', '#6a6f3a', '#857a52'], [13.1, 14.3, -1, 12], 0.22, 0.6);
-  dabs(200, ['#7f7e48', '#6a6f3a'], [15.1, 15.7, 0, 12], 0.2, 0.5);
+  dabs(260, ['#7f7e48', '#6a6f3a', '#857a52'].map(G), [13.1, 14.3, -1, 12], 0.22, 0.6);
+  dabs(200, ['#7f7e48', '#6a6f3a'].map(G), [15.1, 15.7, 0, 12], 0.2, 0.5);
   dabs(900, ['#4b4338', '#8d7f69', '#3b352d', '#a08f74'], [6.5, 19, -21, -8], 0.06, 0.7);
   dabs(1500, ['#4b4338', '#8d7f69', '#c8bda8'], [11, 19, -8, 14], 0.045, 0.6);
-  patch('#8c8259', [[-14, 20.8], [32, 20.8], [32, 26], [-14, 26]], 4);
-  dabs(500, ['#a79a6c', '#6f6d3c', '#74694b'], [-14, 32, 20.8, 26], 0.4, 0.5);
+  patch(G('#8c8259'), [[-14, 20.8], [32, 20.8], [32, 26], [-14, 26]], 4);
+  dabs(500, ['#a79a6c', '#6f6d3c', '#74694b'].map(G), [-14, 32, 20.8, 26], 0.4, 0.5);
   // the strip west of the house: rank green, dark and damp at the foot of the wall
-  patch('#5c5c38', [[-3, -13.5], [1, -12.5], [4.2, -9.4], [3.6, -7.2], [0, -7.2], [-3, -9]], 16);
-  patch('#48562a', [[-3, -11.5], [-0.4, -10.8], [0.6, -7.6], [-0.1, -6.9], [0.05, 4.6], [0.8, 14], [-3, 14]], 9);
-  dabs(800, ['#3d5a22', '#5a7a30', '#37431f', '#6b6a3a', '#4c4630'], [-3, 0.1, -12, 14], 0.16, 0.6);
+  patch(G('#5c5c38'), [[-3, -13.5], [1, -12.5], [4.2, -9.4], [3.6, -7.2], [0, -7.2], [-3, -9]], 16);
+  patch(G('#48562a'), [[-3, -11.5], [-0.4, -10.8], [0.6, -7.6], [-0.1, -6.9], [0.05, 4.6], [0.8, 14], [-3, 14]], 9);
+  dabs(800, ['#3d5a22', '#5a7a30', '#37431f', '#6b6a3a', '#4c4630'].map(G), [-3, 0.1, -12, 14], 0.16, 0.6);
   patch('#322d24', [[-3.1, -28], [-2.72, -28], [-2.62, 14], [-3.1, 14]], 4);
   soften(g, w, h, 1.4);
 });
@@ -158,8 +167,24 @@ export const streetGlass = (seed) => make(256, 256, (g, w, h) => {
 
 // White at the skyline, blue overhead, whitest around the sun or the moon. Towards evening
 // it goes orange where the sun is going down and a deeper blue above. Painted over again
-// with paint(sky) as the day goes on.
+// with paint(sky) as the day goes on, with the clouds there are.
 const CLEAR = ['#6d9ce6', '#a9c6f3', '#e2ecfb', '#f7f9fc'], EVENING = ['#2b4784', '#5d7bb4', '#a3a2bd', '#d3ab9c'];
+// Clouds, as seen from below on a flat ceiling: 0 to 1 over the upper part of the picture,
+// each value as likely as any other.
+const CLOUD = { w: 512, h: 133 };
+function clouds() {
+  const { w, h } = CLOUD, r = rng(839), grid = Float32Array.from({ length: 65536 }, r), out = new Float32Array(w * h), at = (x, y) => grid[((y & 255) << 8) | (x & 255)];
+  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, k = y - j, a = f * f * (3 - 2 * f), b = k * k * (3 - 2 * k); return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; };
+  let sum = 0, square = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const down = ((y + 0.5) / h) * 0.5 * Math.PI, far = (Math.sin(down) / (Math.cos(down) + 0.14)) * 2.6, a = (x / w) * Math.PI * 2, px = Math.cos(a) * far + 90, py = Math.sin(a) * far + 90;
+    let v = 0; for (let o = 0, s = 1; o < 5; o++, s *= 2.07) v += noise(px * s, py * s) / (1.35 * s ** 0.85);
+    out[y * w + x] = v; sum += v; square += v * v;
+  }
+  const mean = sum / out.length, wide = Math.sqrt(square / out.length - mean * mean);
+  return out.map((v) => 1 / (1 + Math.exp((-1.702 * (v - mean)) / wide)));
+}
+
 export function sky() {
   const w = 1024, h = 512; let g;
   const texture = make(w, h, (c) => { g = c; });
@@ -170,30 +195,51 @@ export function sky() {
     for (const k of [-w, 0, w]) { const s = g.createRadialGradient(0, 0, 0, 0, 0, w * reach); s.addColorStop(0, c(1)); s.addColorStop(0.3, c(0.7)); s.addColorStop(1, c(0)); g.setTransform(1, 0, 0, flat, u * w + k, y); g.fillStyle = s; g.fillRect(-w * reach, -w * reach, w * reach * 2, w * reach * 2); }
     g.restore();
   };
-  texture.userData.paint = ({ glow: bright, low, night }) => {
+  let field;
+  const veil = new OffscreenCanvas(CLOUD.w, CLOUD.h), ink = veil.getContext('2d');
+  texture.userData.paint = ({ glow: bright, low, night, clear, weather: { cloud, fog, cover } }) => {
     const late = low * (1 - night), d = g.createLinearGradient(0, 0, 0, h * 0.52), day = [255, 253, 246], at = (t) => day.map((v, i) => Math.round(v + ([255, 176, 92][i] - v) * t));
     [0, 0.45, 0.8, 1].forEach((stop, i) => d.addColorStop(stop, `#${new THREE.Color(CLEAR[i]).lerp(new THREE.Color(EVENING[i]), late).getHexString()}`));
-    fill(g, '#9a958a', w, h);
+    fill(g, `#${new THREE.Color('#9a958a').lerp(new THREE.Color('#dfe5ee'), cover).getHexString()}`, w, h);
     g.fillStyle = d; g.fillRect(0, 0, w, h * 0.52);
     glow(bright, [255, 158, 78], late * 0.95, 0.4, 0.3);
-    glow(bright, at(late * 0.7), 1 - night, 0.3 - 0.14 * late);
-    glow(HAZE, day, night, 0.3);
+    glow(bright, at(late * 0.7), (1 - night) * (0.25 + 0.75 * clear), 0.3 - 0.14 * late);
+    glow(HAZE, day, night * clear, 0.3);
+    if (cloud > 0.02) {
+      field ??= clouds();
+      // thin edges white, or orange at sundown, and what is thick grey underneath
+      const thin = [246, 247, 249].map((v, i) => v + ([255, 176, 120][i] - v) * late * 0.8), thick = [158, 165, 175].map((v, i) => v + ([150, 118, 122][i] - v) * late * 0.6), dim = 1 - 0.35 * night, img = ink.createImageData(CLOUD.w, CLOUD.h);
+      for (let i = 0; i < field.length; i++) {
+        const over = field[i] - 1 + cloud * 1.25, a = Math.min(1, Math.max(0, over * 4.5)), t = Math.min(1, Math.max(0, over * 1.1 + 0.1 * cloud)) * (1 - 0.25 * cloud);
+        for (let k = 0; k < 3; k++) img.data[i * 4 + k] = (thin[k] + (thick[k] - thin[k]) * t) * dim;
+        img.data[i * 4 + 3] = 255 * a * a * (3 - 2 * a);
+      }
+      ink.putImageData(img, 0, 0);
+      g.imageSmoothingQuality = 'high'; g.drawImage(veil, 0, 0, w, h * 0.5); g.drawImage(veil, 0, CLOUD.h - 1, CLOUD.w, 1, 0, h * 0.5, w, h * 0.02);
+    }
+    if (fog > 0.02) { g.fillStyle = `rgba(222,226,230,${0.96 * Math.min(1, fog * 1.2)})`; g.fillRect(0, 0, w, h * 0.52); }
     texture.needsUpdate = true;
   };
   return texture;
 }
 
-// Leafless woods and low hills along the horizon, all the way round.
-export const skyline = () => make(4096, 256, (g, w, h) => {
-  const r = rng(819);
+// Woods and low hills along the horizon, all the way round: leafless, or as full as the
+// trees are on the day, and with `cover` snow on the fields below.
+export const skyline = () => painted(4096, 256, (g, w, h, season, cover = 0) => {
+  const r = rng(819), full = season?.tree ?? 0, turn = season && season.day > 200 ? season.turn : 0, leafy = [78, 96, 62].map((v, i) => v + ([148, 108, 52][i] - v) * turn * 0.8);
+  const mixed = (rgb, to, t) => rgb.map((v, i) => Math.round(v + (to[i] - v) * t)), white = [222, 228, 236];
   g.beginPath(); g.moveTo(0, h);
   for (let x = 0; x <= w; x += 8) { const a = (x / w) * Math.PI * 2; g.lineTo(x, h * (0.72 + Math.sin(a * 3) * 0.07 + Math.sin(a * 7 + 1) * 0.04) - r() * 5); }
-  g.lineTo(w, h); g.fillStyle = '#8d929a'; g.fill();
-  for (let i = 0; i < 2600; i++) { const x = r() * w, t = h * (0.2 + r() * 0.5), v = 70 + r() * 50; g.strokeStyle = `rgba(${v + 14},${v + 4},${v - 4},.55)`; g.lineWidth = 0.8 + r() * 1.4; g.beginPath(); g.moveTo(x, h); g.lineTo(x + (r() - 0.5) * 10, t); g.stroke(); for (let k = 0; k < 4; k++) { const y = t + (h - t) * r() * 0.6; g.beginPath(); g.moveTo(x, y + 14); g.lineTo(x + (r() - 0.5) * 34, y - 12); g.stroke(); } }
-  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${50 + r() * 30},${62 + r() * 30},${44 + r() * 16},.8)`; const x = r() * w, s = 8 + r() * 22; g.beginPath(); g.ellipse(x, h * 0.86, s, s * 1.5, 0, 0, 7); g.fill(); }
-  g.fillStyle = '#6f6a58'; g.fillRect(0, h * 0.93, w, h);
+  g.lineTo(w, h); g.fillStyle = `rgb(${mixed(mixed([141, 146, 154], [118, 134, 128], full), white, cover * 0.35)})`; g.fill();
+  for (let i = 0; i < 2600; i++) {
+    const x = r() * w, t = h * (0.2 + r() * 0.5), v = 70 + r() * 50, tint = mixed([v + 14, v + 4, v - 4], leafy.map((c) => c * (0.55 + v / 190)), full);
+    g.strokeStyle = `rgba(${tint},.55)`; g.lineWidth = 0.8 + r() * 1.4; g.beginPath(); g.moveTo(x, h); g.lineTo(x + (r() - 0.5) * 10, t); g.stroke();
+    for (let k = 0; k < 4; k++) { const y = t + (h - t) * r() * 0.6; g.beginPath(); g.moveTo(x, y + 14); g.lineTo(x + (r() - 0.5) * 34, y - 12); g.stroke(); }
+    if (full > 0.05 && i % 2) { g.fillStyle = `rgba(${tint},${0.75 * full})`; g.beginPath(); g.ellipse(x, t + (h - t) * 0.35, 14 + (v - 70) * 0.3, (h - t) * 0.42, 0, 0, 7); g.fill(); }
+  }
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${mixed([50 + r() * 30, 62 + r() * 30, 44 + r() * 16], white, cover * 0.3)},.8)`; const x = r() * w, s = 8 + r() * 22; g.beginPath(); g.ellipse(x, h * 0.86, s, s * 1.5, 0, 0, 7); g.fill(); }
+  g.fillStyle = `rgb(${mixed([111, 106, 88], [104, 122, 74], season ? season.green * 0.8 : 0).map((v, i) => Math.round(v + (white[i] - v) * cover))})`; g.fillRect(0, h * 0.93, w, h);
 }, { repeat: true });
-
 
 // Cracked bark, near white so that a tint gives it its colour. One metre square.
 export const bark = () => make(512, 512, (g, w, h) => {

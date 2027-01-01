@@ -8,7 +8,8 @@ import { box, cyl, cable, crumple, heap, mat, texMat, mesh, group, at, surface, 
 import { Batch, cards } from './kit.js';
 import { buildTruck } from './truck.js';
 import * as P from './paint.js';
-import { brush, grass, ivy, saplings, tree, tufts, yew } from './plants.js';
+import { bare, brush, grass, ivy, saplings, tree, tufts, yew } from './plants.js';
+import { crown, fallen, sward } from './season.js';
 
 export const SHED = { x0: 12.5, x1: 16.3, z0: -21, z1: -13.2 };
 const small = { detail: 3 };
@@ -38,6 +39,7 @@ function ground() {
   const m = texMat(P.groundTint(), 0.95, { bumpMap: detail, bumpScale: 2.5 });
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(bumpMap, vBumpMapUv).rgb * 2.0;'); };
   const near = at(mesh(g, m), (x0 + x1) / 2, 0, (z0 + z1) / 2), far = mesh(new THREE.RingGeometry(1, 110, 48), mat('#7f7860', 1), 9, -0.03, -4);
+  near.userData.dress = (season) => { m.map.userData.paint(season); far.material.color.set(sward(season)('#7f7860')); };
   for (const o of [near, far]) o.rotation.x = -Math.PI / 2;
   const lid = cyl(0.46, 0.46, 0.03, mat('#5b5450', 0.8), 10.9, 0, -13.6, 40), rim = mesh(new THREE.TorusGeometry(0.5, 0.025, 8, 40), mat('#4a4541', 0.9), 10.9, 0.01, -13.6, [Math.PI / 2, 0, 0]);
   return group(near, far, lid, rim);
@@ -63,7 +65,7 @@ function timberYard() {
   saplings(sticks, 877, [5, 11.6, -23, -19], 46, 3.2); saplings(sticks, 878, [-3, 6, -22, -12.5], 60, 1.6); saplings(sticks, 879, [9.2, 10.4, -19, -14.6], 26, 1.3, '#6d5b48');
   // posts for the lines
   for (const [x, z, h] of [[8.75, -17.2, 1.95], [7.75, -14.5, 1.75], [2.4, -12.7, 1.75], [10.9, -19.6, 2.3]]) sticks.rod([x, 0, z], [x + 0.04, h, z], 0.035, 0.028, '#8d7a63', 7);
-  return group(b.build(timber()), sticks.build(mat('#ffffff', 0.9)));
+  return group(b.build(timber()), bare(sticks, mat('#ffffff', 0.9)));
 }
 
 function washing() {
@@ -139,14 +141,14 @@ function rubbish() {
 
 // Old trunks, the log on end, posts, bench, truck.
 function eastSide() {
-  const g = new THREE.Group(), b = new Batch(), posts = new Batch(), bark = '#5d534a';
+  const g = new THREE.Group(), b = new Batch(), posts = new Batch(), bark = '#5d534a', leaves = [], top = crown(leaves, 989, 0.55, 0.5);
   const trunk = (pts) => { b.tube(pts, bark, 16); };
   trunk([[12.78, 0, -10.2, 0.42], [12.75, 0.2, -10.2, 0.34], [12.75, 0.6, -10.2, 0.3], [12.75, 1.5, -10.25, 0.28], [12.78, 2.3, -10.38, 0.27], [12.8, 3.6, -10.6, 0.24], [12.8, 5.0, -10.7, 0.19]]);
   trunk([[12.8, 3.1, -10.5, 0.18], [13.5, 4.5, -10.1, 0.13], [13.9, 6.1, -9.8, 0.08]]); trunk([[12.8, 3.5, -10.6, 0.17], [12.1, 4.9, -11.0, 0.12], [11.7, 6.5, -11.3, 0.07]]);
   // the crooked one: leans out over the bench, knuckled where limbs came off
   trunk([[13.3, 0, -5.3, 0.36], [13.32, 0.3, -5.33, 0.27], [13.36, 0.9, -5.42, 0.24], [13.48, 1.5, -5.62, 0.25], [13.62, 1.95, -5.85, 0.27], [13.72, 2.35, -6.15, 0.24], [13.72, 2.8, -6.55, 0.22], [13.6, 3.5, -6.75, 0.2], [13.62, 4.4, -6.9, 0.17], [13.7, 5.6, -7.1, 0.12]]);
   for (const [x, y, z, s, k] of [[13.42, 1.95, -5.42, 0.21, 931], [13.35, 2.12, -5.4, 0.15, 932], [13.78, 2.3, -5.9, 0.19, 933], [13.5, 2.75, -6.3, 0.2, 934], [13.2, 1.3, -5.45, 0.16, 935]]) g.add(at(heap(s, s, s, mat('#5d4e42', 0.95), k, { detail: 3, floor: -2 }), x, y, z, k));
-  tree(b, 936, 12.8, -10.7, { y: 4.6, h: 3.4, girth: 0.16, limbs: 9, from: 0, levels: 2, color: bark }); tree(b, 937, 13.7, -7.1, { y: 5.4, h: 2.6, girth: 0.11, limbs: 8, from: 0, levels: 2, color: bark });
+  tree(b, 936, 12.8, -10.7, { y: 4.6, h: 3.4, girth: 0.16, limbs: 9, from: 0, levels: 2, color: bark, onTwig: top }); tree(b, 937, 13.7, -7.1, { y: 5.4, h: 2.6, girth: 0.11, limbs: 8, from: 0, levels: 2, color: bark, onTwig: top });
   // knot hole looking towards the landing
   const hole = new THREE.Group(); hole.add(mesh(new THREE.CircleGeometry(0.075, 24), mat('#0b0907', 1)), mesh(new THREE.TorusGeometry(0.09, 0.03, 8, 24), mat('#5d4e42', 0.95))); hole.scale.y = 1.6; g.add(at(hole, 12.55, 2.05, -10.15, -1.05));
   b.rod([11.9, 0, -10.0], [11.92, 0.74, -10.0], 0.23, 0.2, '#6f5d4c', 16); g.add(cyl(0.2, 0.2, 0.012, texMat(T.wood('#b49a78', '#7b6345', 938), 0.9), 11.92, 0.74, -10.0, 28));
@@ -156,7 +158,7 @@ function eastSide() {
   // bench of one red plank on crossed legs
   posts.place([12.75, 0, -7.75], [0, -0.95, 0], () => { posts.bar([-1.05, 0.44, 0], [1.05, 0.44, 0], 0.24, 0.035, '#8a4436'); for (const x of [-0.8, 0.8]) posts.bar([x, 0, -0.17], [x - 0.04, 0.42, 0.07], 0.06, 0.03, '#7a3b2e').bar([x, 0, 0.17], [x - 0.04, 0.42, -0.07], 0.06, 0.03, '#7a3b2e'); posts.bar([-0.8, 0.12, 0], [-0.35, 0.42, 0], 0.05, 0.025, '#7a3b2e').bar([0.8, 0.12, 0], [0.35, 0.42, 0], 0.05, 0.025, '#7a3b2e'); });
   posts.box(1.0, 0.03, 0.5, '#8e867a', 13.2, 0.2, -6.7);
-  g.add(b.build(texMat(P.bark(), 0.95)), posts.build(mat('#ffffff', 0.75)), at(buildTruck(), 15.68, 0, -10.3));
+  g.add(b.build(texMat(P.bark(), 0.95)), posts.build(mat('#ffffff', 0.75)), cards(leaves, leaf(P.foliage()), { fan: 3, seed: 990 }), at(buildTruck(), 15.68, 0, -10.3));
   return g;
 }
 
@@ -178,14 +180,15 @@ function eastFence() {
 
 // Trees, evergreens and grass.
 function growing() {
-  const g = new THREE.Group(), b = new Batch(), leaves = [], hang = [], turf = [], evergreen = mat('#10160c', 1);
-  tree(b, 951, 12.0, -22.4, { h: 7.5, girth: 0.24, limbs: 14, from: 0.25, reach: 0.6, droop: 0.32, color: '#5a5145' }); tree(b, 952, 4.0, -24.5, { h: 7, girth: 0.17, limbs: 11 }); tree(b, 953, -4.0, -21, { h: 7.5, girth: 0.18, limbs: 11 });
-  tree(b, 955, 8.6, -25.5, { h: 5.5, girth: 0.12, limbs: 10, droop: 0.1 }); tree(b, 956, 24, -12, { h: 8, girth: 0.2, limbs: 11 }); tree(b, 957, 25, 3, { h: 8, girth: 0.2, limbs: 11 });
+  const g = new THREE.Group(), b = new Batch(), leaves = [], hang = [], turf = [], evergreen = mat('#10160c', 1), summer = [], litter = [], onTwig = crown(summer, 983, 0.3, 0.62);
+  tree(b, 951, 12.0, -22.4, { h: 7.5, girth: 0.24, limbs: 14, from: 0.25, reach: 0.6, droop: 0.32, color: '#5a5145', onTwig }); tree(b, 952, 4.0, -24.5, { h: 7, girth: 0.17, limbs: 11, onTwig }); tree(b, 953, -4.0, -21, { h: 7.5, girth: 0.18, limbs: 11, onTwig });
+  tree(b, 955, 8.6, -25.5, { h: 5.5, girth: 0.12, limbs: 10, droop: 0.1, onTwig }); tree(b, 956, 24, -12, { h: 8, girth: 0.2, limbs: 11, onTwig }); tree(b, 957, 25, 3, { h: 8, girth: 0.2, limbs: 11, onTwig });
   ivy(hang, 958, 12.0, -22.4, 0.1, 4.6, 0.42, 420); ivy(hang, 959, 13.4, -21.8, 0.6, 3.4, 0.7, 260);
   for (const [k, x, z, s, o] of [[961, 12.45, 5.35, [1.2, 5.2, 1.15]], [962, 11.75, 6.85, [0.85, 3.9, 0.85]], [963, 10.05, 9.6, [1.25, 3.4, 1.2]], [964, 8.3, 7.4, [1.1, 4.2, 1.1]], [965, 2.2, -27.4, [0.9, 4.4, 0.9], { density: 60 }]]) g.add(new THREE.Mesh(yew(leaves, k, x, z, s, o), evergreen));
   tufts(turf, 971, [-6, 7.4, -23, -10.8], 2600, 0.26, ['#b3a26c', '#9c8f58', '#7f8a44', '#c4b684']); tufts(turf, 972, [8.6, 11.6, -21, -15.4], 420, 0.2, ['#55772c', '#8f8850', '#6c8536']); tufts(turf, 973, [-6, 10.4, 5.2, 13.4], 1500, 0.17, ['#8b8a4a', '#6c7a38', '#a3965c']); tufts(turf, 974, [13.3, 14.2, -1, 12], 320, 0.07, ['#8b8a4a', '#6c7a38']); tufts(turf, 975, [18.2, 19.1, -4, 13], 220, 0.18, ['#8b8a4a', '#a3965c']); tufts(turf, 976, [-6, 28, 21, 26], 900, 0.4, ['#b3a26c', '#9c8f58', '#a99b6a']);
   const twig = P.sprig(), blade = P.blades();
-  g.add(b.build(texMat(P.bark(), 0.95)), cards(leaves, leaf(twig), { seed: 981 }), cards(hang, leaf(twig), { seed: 982 }), grass(turf, leaf(blade)));
+  fallen(litter, 984, [-6, 11, -25, -11], 1500, 0.12); fallen(litter, 985, [10.5, 18, -11, -3], 500, 0.11); fallen(litter, 986, [-6, 21, 12.8, 16], 900, 0.12);
+  g.add(bare(b, texMat(P.bark(), 0.95)), cards(leaves, leaf(twig), { seed: 981 }), cards(hang, leaf(twig), { seed: 982 }), grass(turf, leaf(blade)), cards(summer, leaf(P.foliage()), { fan: 3, seed: 987 }), cards(litter, leaf(P.vineLeaf()), { fan: 1, tilt: 0.2, seed: 988, kind: 'litter' }));
   return g;
 }
 

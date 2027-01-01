@@ -17,7 +17,8 @@ import { Outside } from './outside/index.js';
 import { VideoCamera, CODED } from './video/VideoCamera.js';
 import { Ahead, alike, atOnce, gently, pause } from './video/ahead.js';
 import { HandheldCamera, VIEWS, TOURS } from './controls.js';
-import { FIXED, differs, skyAt } from './daylight.js';
+import { differs, skyAt } from './daylight.js';
+import { seasonOf, weatherAt } from './weather.js';
 
 const FPS = 25;
 const SHOT_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'];
@@ -42,10 +43,11 @@ const scene = new THREE.Scene();
 const lighting = new Lighting(renderer, scene, pmrem, black), outside = new Outside(renderer, pmrem);
 const FIRST = { west: true, hall: true, east: false }; // what is lit before the rest is there
 
-// It is as light as it would be at the house at the time the visitor's clock shows, unless
-// `held` to the day or the night of the footage.
-const clock = { now: () => new Date() };
-let held = null, sky = skyAt(clock.now());
+// The light, the weather and the garden are what they would be at the house at the time the
+// visitor's clock shows, but for the light when it is `held` to that of the footage.
+const clock = { now: () => new Date(), weather: weatherAt, season: seasonOf };
+const present = () => { const date = clock.now(); return skyAt(date, clock.weather(date), clock.season(date), held); };
+let held = null, sky = present();
 const LAMPS = sky.lamps; // the set that is on to begin with
 
 // Put rooms into the scene, and have their shaders compiled while the next ones are built.
@@ -125,17 +127,17 @@ function expose(settings) {
   video.reset();
 }
 
-// Go over to the 'day' or the 'night' of the footage, or with null back to the time it is.
+// Go over to the light by 'day' or at 'night' as in the footage, or with null back to what it
+// is now. The weather and the season stay as they are.
 function setMood(mood) {
   const wait = stage < ALL;
   asked.mood = wait ? mood : undefined;
   sign();
   if (wait) return;
   held = mood;
-  const next = held ? FIXED[held] : skyAt(clock.now());
-  if (next === sky) return;
-  sky = next;
+  sky = present();
   job?.return();
+  if (sky.season?.day !== outside.season?.day) atOnce(outside.dress(sky.season));
   const settings = lighting.paint(sky, true);
   outside.set(sky, true);
   atOnce(lighting.bounce());
@@ -148,7 +150,8 @@ function setMood(mood) {
 let job = null;
 const spread = (steps) => gently((job = steps));
 async function catchUp() {
-  const was = sky, next = skyAt(clock.now()), switched = next.lamps !== was.lamps;
+  const was = sky, next = present(), switched = next.lamps !== was.lamps;
+  if (next.season?.day !== outside.season?.day) await spread(outside.dress(next.season));
   if (switched) await spread(lighting.shadows(video.scene, next)); // for when they come on
   if (sky !== was) return; // went over to something else meanwhile
   sky = next;
@@ -161,7 +164,7 @@ async function catchUp() {
 let following = false;
 async function follow() {
   if (stage >= ROOMS) tell(clock.now());
-  if (following || held || stage < ALL) return;
+  if (following || stage < ALL) return;
   following = true;
   await catchUp();
   following = false;
@@ -237,6 +240,7 @@ renderer.setAnimationLoop((now) => {
     due -= step;
     hand.update(step);
     moveDoors(step);
+    outside.tick(step, camera);
     video.capture(scenes, camera);
   }
   video.present();
@@ -253,6 +257,7 @@ async function theRest() {
   await furnish({ porch, yard, bathroom, study, unused });
   await gently(lighting.compile(ahead, camera, LAMPS, [...lighting.west, hall]));
   await gently(outside.build());
+  await gently(outside.dress(sky.season));
   outside.compile(ahead, camera, sky);
   await ahead.ready();
   await gently(lighting.prime(ahead));
@@ -274,4 +279,4 @@ async function theRest() {
 }
 const ready = theRest();
 
-if (import.meta.env.DEV) Object.assign(window, { room: { THREE, scene, outside, moveDoors, frame: () => video.capture(scenes, camera), camera, hand, video, lighting, renderer, doors, goTo, setMood, ready, clock, follow, stage: () => stage } });
+if (import.meta.env.DEV) Object.assign(window, { room: { THREE, scene, outside, moveDoors, frame: () => video.capture(scenes, camera), camera, hand, video, lighting, renderer, doors, goTo, setMood, ready, clock, follow, VIEWS, stage: () => stage } });

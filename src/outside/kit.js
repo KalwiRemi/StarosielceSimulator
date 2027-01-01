@@ -2,6 +2,7 @@
 // into one mesh per material, and leaves and grass are instanced cards.
 import * as THREE from 'three';
 import { rng } from '../room/textures.js';
+import { wear } from './season.js';
 
 const UP = new THREE.Vector3(0, 1, 0), EAST = new THREE.Vector3(1, 0, 0);
 const vec = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
@@ -100,8 +101,9 @@ export class Batch {
 }
 
 // Leafy cards at `spots` of { p, n, s, c }: position, the way they face, size and colour.
+// What `kind` of leaf they are says how they look on a day of the year: see season.js.
 // They are lit as if each lay flat on the bush, or the light would flicker from leaf to leaf.
-export function cards(spots, material, { fan = 4, tilt = 0.7, seed = 1, roll: turn = 6.28 } = {}) {
+export function cards(spots, material, { fan = 4, tilt = 0.7, seed = 1, roll: turn = 6.28, kind } = {}) {
   const r = rng(seed), quads = new THREE.BufferGeometry(), pos = [], nor = [], uv = [], idx = [], v = new THREE.Vector3(), e = new THREE.Euler();
   for (let i = 0; i < fan; i++) {
     e.set((r() - 0.5) * tilt * 2, (r() - 0.5) * tilt * 2, r() * turn);
@@ -113,11 +115,24 @@ export function cards(spots, material, { fan = 4, tilt = 0.7, seed = 1, roll: tu
   quads.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   quads.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   quads.setIndex(idx);
-  const im = new THREE.InstancedMesh(quads, material, spots.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), z = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion(), c = new THREE.Color();
-  spots.forEach(({ p, n, s, c: tint, spin = r() * 6.28 }, i) => {
-    q.setFromUnitVectors(z, v.set(...n).normalize()).multiply(roll.setFromAxisAngle(z, spin));
-    im.setMatrixAt(i, m.compose(new THREE.Vector3(...p), q, new THREE.Vector3(s, s, s)));
-    im.setColorAt(i, c.set(tint));
+  const im = new THREE.InstancedMesh(quads, material, spots.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), z = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion(), c = new THREE.Color(), luck = rng(seed + 7000), at = new THREE.Vector3(), big = new THREE.Vector3();
+  const leaves = spots.map((spot) => {
+    const { n, spin = r() * 6.28 } = spot;
+    return { spot: { kind, ...spot }, turned: q.setFromUnitVectors(z, v.set(...n).normalize()).multiply(roll.setFromAxisAngle(z, spin)).clone(), a: luck(), b: luck() };
   });
+  im.userData.thin = true;
+  im.userData.dress = (season) => {
+    let i = 0;
+    for (const { spot, turned, a, b } of leaves) {
+      const size = wear(spot, season, a, b, c), { p } = spot;
+      if (!size) continue;
+      im.setMatrixAt(i, m.compose(at.set(p[0], spot.kind === 'turf' ? p[1] * size : p[1], p[2]), turned, big.setScalar(spot.s * size)));
+      im.setColorAt(i++, c);
+    }
+    im.count = i;
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.boundingSphere = null;
+  };
+  im.setColorAt(0, c);
   return im;
 }
