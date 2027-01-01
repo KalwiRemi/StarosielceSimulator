@@ -8,6 +8,7 @@ import { chair } from './furniture.js';
 import { BACK_DOOR, buildEastEnd } from './kitchenEast.js';
 import { NORTH_DOOR, buildCorner } from './kitchenCorner.js';
 import { hallSide } from './hall.js';
+import { buildKitchenMore } from './kitchenMore.js';
 import { SwingDoor, doorLeaf } from './doors.js';
 import { DOOR, H, K, KITCHEN_LAMP, plane, strip } from './shell.js';
 import { box, rbox, cyl, lathe, cable, mesh, mat, texMat, glassMat, group, at, surface, heap, crumple, framed, n3 } from './shapes.js';
@@ -23,7 +24,7 @@ const bagWhite = mat('#eceae6', 0.42, { side: THREE.DoubleSide });
 const small = { detail: 3 };
 
 // Carrier bag standing on the floor, crumpled, with its two handles up.
-function carrier(w, h, d, material, seed, handles = true) {
+export function carrier(w, h, d, material, seed, handles = true) {
   const g = group(surface((u, v) => {
     const a = -u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); // wound so that normals face out
     const wide = 0.8 + 0.3 * Math.sin(Math.min(1, v * 1.5) * Math.PI * 0.6) - 0.22 * v, deep = wide * (1 - 0.62 * v ** 2.2);
@@ -283,7 +284,7 @@ export function buildKitchen() {
   const lamp = group(cyl(0.07, 0.07, 0.03, white, x, H - 0.03, z), mesh(new THREE.SphereGeometry(0.075, 20, 14), glow, x, H - 0.09, z));
   lamp.traverse((o) => { o.userData.noShadow = true; });
   const hung = doors();
-  const root = group(shell(daylight), hung, units(), worktopClutter(), windowTable(), chairs(), cornerHeap(), floorClutter(), buildEastEnd(), buildCorner(), lamp);
+  const root = group(shell(daylight), hung, units(), worktopClutter(), windowTable(), chairs(), cornerHeap(), floorClutter(), buildEastEnd(), buildCorner(), buildKitchenMore(), lamp);
   root.userData = { glow, daylight, doors: [hung.userData.toHall, hung.userData.toStudy] };
   return root;
 }

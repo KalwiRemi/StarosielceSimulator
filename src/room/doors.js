@@ -71,11 +71,12 @@ export class SwingDoor {
   }
 
   // Moves towards open or shut depending on how near p is; says whether the leaf moved.
-  update(p, dt) {
+  // One that is `held` stays shut if it is.
+  update(p, dt, held = false) {
     const d = Math.hypot(p.x - this.centre[0], p.z - this.centre[1]);
     if (d < this.near) this.wanted = 1;
     else if (d > this.leave) this.wanted = 0;
-    if (this.t === this.wanted) return false;
+    if (this.t === this.wanted || (held && !this.t)) return false;
     const step = dt / SECONDS;
     this.t = THREE.MathUtils.clamp(this.t + (this.wanted ? step : -step), 0, 1);
     this.turn();

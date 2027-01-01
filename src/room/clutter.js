@@ -4,6 +4,7 @@ import * as T from './textures.js';
 import { box, rbox, cyl, lathe, cable, mesh, mat, texMat, glassMat, group, at, surface, heap, pillow, garment, n3 } from './shapes.js';
 import { TABLE, COUCH } from './furniture.js';
 import { W } from './shell.js';
+import { buildByTable } from './kitchenMore.js';
 
 const Y = TABLE.y + 0.002;
 const black = mat('#18181b', 0.5), dark = mat('#2b2d31', 0.7), white = mat('#e9e8e3', 0.35);
@@ -154,5 +155,5 @@ function floorBags() {
 }
 
 export function buildClutter() {
-  return group(tabletop(), couchPile(), boxes(), clothesPile(), floorBags());
+  return group(tabletop(), couchPile(), boxes(), clothesPile(), floorBags(), buildByTable());
 }

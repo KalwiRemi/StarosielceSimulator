@@ -7,6 +7,7 @@ import { WIN, plane } from '../room/shell.js';
 import { EAST, FRONT, LANDING, NORTH } from '../room/porch.js';
 import { BATH_WIN } from '../room/bathroom.js';
 import { STUDY_WIN } from '../room/study.js';
+import { UNUSED_WIN } from '../room/unused.js';
 import { bucket } from '../room/kitchenCorner.js';
 import { box, cyl, cable, crumple, mat, texMat, group, at, surface, n3 } from '../room/shapes.js';
 import { Batch } from './kit.js';
@@ -45,7 +46,7 @@ function walls() {
   const door = [...FRONT.gap, 0, FRONT.top], hole = (w, k = 'x') => [w[`${k}0`], w[`${k}1`], w.y0, w.y1];
   const openings = {
     n: [door, hole(NORTH), hole(BATH_WIN), hole(STUDY_WIN)],
-    s: [hole(WIN), [6.1, 7.4, 0.95, 2.15], [8.6, 9.9, 0.95, 2.15]],
+    s: [hole(WIN), hole(UNUSED_WIN)],
     e: [hole(EAST, 'z')],
     w: [[-1.75, -0.65, 0.95, 2.15]],
   };

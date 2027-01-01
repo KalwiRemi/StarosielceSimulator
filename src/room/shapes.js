@@ -173,3 +173,41 @@ export function many(geometry, material, items) {
   im.frustumCulled = false;
   return im;
 }
+
+// The same things with all that shares a material fused into one mesh.
+export function weld(root) {
+  root.updateMatrixWorld(true);
+  const back = root.matrixWorld.clone().invert(), lots = new Map(), out = new THREE.Group(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    m.multiplyMatrices(back, o.matrixWorld);
+    if (o.isInstancedMesh) { m.decompose(o.position, o.quaternion, o.scale); lots.set(o, null); return; }
+    const key = o.material.uuid + (o.userData.noShadow ? '-' : '+');
+    if (!lots.has(key)) lots.set(key, { material: o.material, noShadow: o.userData.noShadow, parts: [], verts: 0, ends: 0 });
+    const lot = lots.get(key), g = o.geometry, n = g.attributes.position.count;
+    lot.parts.push([g, m.clone()]); lot.verts += n; lot.ends += g.index ? g.index.count : n;
+  });
+  for (const [key, lot] of lots) {
+    if (!lot) { out.add(key); continue; }
+    const pos = new Float32Array(lot.verts * 3), nor = new Float32Array(lot.verts * 3), uv = new Float32Array(lot.verts * 2), idx = new Uint32Array(lot.ends);
+    let at0 = 0, e = 0;
+    for (const [g, q] of lot.parts) {
+      const { position: p, normal: k, uv: t } = g.attributes, flip = q.determinant() < 0, count = g.index ? g.index.count : p.count;
+      nm.getNormalMatrix(q);
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(q).toArray(pos, (at0 + i) * 3);
+        v.fromBufferAttribute(k, i).applyMatrix3(nm).normalize().toArray(nor, (at0 + i) * 3);
+        if (t) { uv[(at0 + i) * 2] = t.getX(i); uv[(at0 + i) * 2 + 1] = t.getY(i); }
+      }
+      for (let i = 0; i < count; i += 3) for (const j of flip ? [0, 2, 1] : [0, 1, 2]) idx[e++] = at0 + (g.index ? g.index.getX(i + j) : i + j);
+      at0 += p.count;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const fused = new THREE.Mesh(g, lot.material);
+    fused.userData.noShadow = lot.noShadow;
+    out.add(fused);
+  }
+  return out;
+}

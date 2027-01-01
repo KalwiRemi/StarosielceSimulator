@@ -483,6 +483,12 @@ export const kitchenPaper = () => make(1024, 1024, (g, w, h) => {
   blotches(g, w, h, r, 34, '#8d9d95', [50, 200], 0.3);
   speckle(g, w, h, r, 9000, ['#c3c9b4', '#5d6a62', '#6f8a86'], [1.5, 4], 0.4);
   for (let i = 0; i < 420; i++) { g.fillStyle = i % 3 ? 'rgba(82,98,92,0.4)' : 'rgba(196,200,178,0.4)'; const x = r() * w, y = r() * h; g.beginPath(); g.ellipse(x, y, 3 + r() * 5, 2 + r() * 3, r() * 3, 0, 7); g.fill(); }
+  // medallions in pale line with a blue-green lozenge in each, and smaller ones between
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+    const x = (i + 0.5) * 64, y = (j + 0.5) * 64, o = (i + j) % 2;
+    g.strokeStyle = 'rgba(206,208,182,0.2)'; g.lineWidth = 3; for (const q of o ? [24, 15] : [17]) { g.beginPath(); g.arc(x, y, q, 0, 7); g.stroke(); }
+    g.fillStyle = 'rgba(46,86,92,0.3)'; const q = o ? 9 : 6; g.beginPath(); g.moveTo(x, y - q); g.lineTo(x + q, y); g.lineTo(x, y + q); g.lineTo(x - q, y); g.fill();
+  }
   const soot = g.createLinearGradient(0, 0, 0, h);
   soot.addColorStop(0, 'rgba(58,46,46,0.55)'); soot.addColorStop(0.14, 'rgba(66,56,52,0.24)'); soot.addColorStop(0.4, 'rgba(60,52,44,0)'); soot.addColorStop(0.8, 'rgba(70,54,34,0)'); soot.addColorStop(1, 'rgba(66,48,30,0.4)');
   g.fillStyle = soot; g.fillRect(0, 0, w, h);
@@ -677,19 +683,6 @@ export const wornLino = (base, light, dark, seed) => make(768, 768, (g, w, h) =>
   speckle(g, w, h, r, 11000, [light, dark], [1, 3], 0.16);
   g.strokeStyle = dark;
   for (let i = 0; i < 50; i++) { g.globalAlpha = 0.1 + r() * 0.2; g.lineWidth = 0.8 + r() * 2; const x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 90, y + (r() - 0.5) * 90); g.stroke(); }
-}, { repeat: true });
-
-export const hallWall = () => make(1024, 1024, (g, w, h) => {
-  const r = rng(611);
-  fill(g, '#5d4531', w, h);
-  blotches(g, w, h, r, 40, '#8a6c4b', [30, 190], 0.32);
-  blotches(g, w, h, r, 40, '#2a1c13', [30, 170], 0.36);
-  g.fillStyle = 'rgba(150,120,84,.1)';
-  for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 22, h);
-  speckle(g, w, h, r, 9000, ['#a58761', '#241810'], [1, 4], 0.14);
-  const k = g.createLinearGradient(0, h, 0, h * 0.55);
-  k.addColorStop(0, 'rgba(18,12,8,.55)'); k.addColorStop(1, 'rgba(18,12,8,0)');
-  g.fillStyle = k; g.fillRect(0, 0, w, h);
 }, { repeat: true });
 
 export const oldPaint = (base = '#d9cfae') => make(512, 1024, (g, w, h) => {

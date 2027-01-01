@@ -9,6 +9,7 @@ import { HALL, buildHall } from './room/hall.js';
 import { FRONT, PORCH, buildPorch, buildYard } from './room/porch.js';
 import { buildBathroom } from './room/bathroom.js';
 import { buildStudy } from './room/study.js';
+import { UNUSED, buildUnused } from './room/unused.js';
 import { K } from './room/shell.js';
 import { Lighting } from './room/lighting.js';
 import { HOUSE } from './outside/house.js';
@@ -63,7 +64,7 @@ const outdoors = (x, z) => z < FRONT.out || z > HOUSE.z1 || x < HOUSE.x0 || x > 
 
 // Doors follow the camera; a jump to another view finds them already open or shut. Until
 // the rest of the house is there, only the one to the hall opens.
-let toHall, toStudy, scenes = [scene], film = { balance: [1, 1, 1], exposure: 0.15 };
+let toHall, toStudy, toUnused, scenes = [scene], film = { balance: [1, 1, 1], exposure: 0.15 };
 // In the shade west of the house the camera opens up and balances for it, as it did in the
 // recording: the wall comes out grey and the sky burns away.
 const { smoothstep } = THREE.MathUtils;
@@ -73,17 +74,21 @@ function meter(x, z) {
   video.pass.exposure.uniforms.uKeyLevel.value = film.exposure * (1 + 0.5 * shade);
 }
 const ajar = (d) => d.t > 0;
+const inUnused = (x, z) => x > 5.1 && x < UNUSED.x1 + 0.2 && z > HALL.z1 && z < UNUSED.z1 + 0.1;
 // Lamps whose shadows a moving door has put out of date: two are seen to each frame.
 const stale = new Set();
 function moveDoors(dt, most = 2) {
   const whole = stage >= WHOLE;
-  for (const d of whole ? doors : [toHall]) if (d.update(hand.pos, dt)) for (const l of d.lights) stale.add(l);
+  // the unused room is never lit together with what lies beyond the hall's other doors, so
+  // its own waits until those are shut, and they wait for it
+  const held = (d) => (d === toUnused ? [toStudy, ...farDoors] : d === toStudy || farDoors.includes(d) ? [toUnused] : []).some(ajar);
+  for (const d of whole ? doors : [toHall]) if (d.update(hand.pos, dt, held(d))) for (const l of d.lights) stale.add(l);
   const due = [...stale].slice(0, most);
   if (due.length) { lighting.touch(due); for (const l of due) stale.delete(l); }
   if (!whole) return lighting.show(FIRST);
-  const { x, z } = hand.pos, out = outdoors(x, z), inside = !out && x < 5.1 && z < K.z0, study = inside || ajar(toStudy);
+  const { x, z } = hand.pos, out = outdoors(x, z), inside = !out && x < 5.1 && z < K.z0, study = inside || ajar(toStudy), unused = !study && (inUnused(x, z) || ajar(toUnused));
   const west = !out && (inside ? ajar(toStudy) : x < 5.1 || ajar(toHall));
-  lighting.show({ west, hall: true, east: !study && (!west || farDoors.some(ajar)), study });
+  lighting.show({ west, hall: true, east: !study && !unused && (!west || farDoors.some(ajar)), study, unused });
   lighting.porch.userData.glare.visible = !out;
   outside.door(farDoors[1].t);
   meter(x, z);
@@ -125,12 +130,12 @@ function setMood(mood) {
 
 const turn = {};
 function goTo(i) {
-  const [x, , z] = VIEWS[i].p, inside = !outdoors(x, z) && ((x < 5.1 && z > K.z0) || (x < HALL.x1 && z > HALL.z0 && z > K.z0)), wait = stage < (inside ? ROOMS : WHOLE);
+  const [x, , z] = VIEWS[i].p, inside = !outdoors(x, z) && ((x < 5.1 && z > K.z0) || (x < HALL.x1 && z > HALL.z0 && z > K.z0 && !inUnused(x, z))), wait = stage < (inside ? ROOMS : WHOLE);
   asked.view = wait ? i : null;
   sign();
   if (wait) return;
   hand.go(i);
-  toStudy.wanted = 0; // whatever view came before
+  toStudy.wanted = toUnused.wanted = 0; // whatever view came before
   moveDoors(1, Infinity);
   video.reset();
 }
@@ -166,9 +171,10 @@ await furnish({ west: [shell], shell }, [FIRST]);
 const kitchen = buildKitchen(), hall = buildHall();
 [toHall, toStudy] = kitchen.userData.doors;
 hall.userData.hang(toHall);
+toUnused = hall.userData.toUnused;
 await furnish({ west: [kitchen], kitchen, hall }, [FIRST]);
 for (const build of [buildFurniture, buildBed, buildWallItems, buildClutter]) await furnish({ west: [build()] }, [FIRST]);
-doors.push(toHall, toStudy, ...hall.userData.doors);
+doors.push(toHall, toStudy, toUnused, ...hall.userData.doors);
 await ahead.ready();
 expose(lighting.paint('day'));
 atOnce(lighting.bounce()); // which draws all there is
@@ -195,8 +201,9 @@ async function theRest() {
   const yard = buildYard(); await pause();
   const bathroom = buildBathroom(); await pause();
   const study = buildStudy(); await pause();
+  const unused = buildUnused(); await pause();
   study.userData.hang(toStudy);
-  await furnish({ porch, yard, bathroom, study });
+  await furnish({ porch, yard, bathroom, study, unused });
   await gently(lighting.compile(ahead, camera, 'day', [...lighting.west, hall]));
   await gently(outside.build());
   outside.compile(ahead, camera);

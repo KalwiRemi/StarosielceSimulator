@@ -6,19 +6,21 @@ import { HALL_LAMP } from './hall.js';
 import { PORCH, PORCH_LAMP } from './porch.js';
 import { BATH_LAMP, BATH_WIN } from './bathroom.js';
 import { STUDY, STUDY_LAMP, STUDY_WIN } from './study.js';
+import { UNUSED, UNUSED_LAMP, UNUSED_WIN } from './unused.js';
 
 const MOODS = {
-  day: { window: 34, windowColor: '#e9efff', bulb: 5.5, bulbColor: '#ffd9a6', kitchen: 9, pane: 18, hall: 2.6, hallPane: 0.34, porch: 0, porchWindow: 26, yard: 260, garden: 2.2, bath: 5.5, bathWindow: 9, bathView: 3.4, study: 5, studyLamp: 0, studyWindow: 9, studyView: ['#8cc0ff', 2.6], sky: '#f4f8ff', skyGain: 5, glow: 22, hemi: 0.05, bounce: 0.75, exposure: 0.165, balance: [1.0, 0.99, 1.04] },
-  night: { window: 0, windowColor: '#ffffff', bulb: 13, bulbColor: '#ffcf9c', kitchen: 9, pane: 0, hall: 5, hallPane: 0.012, porch: 7, porchWindow: 0, yard: 0, garden: 0.06, bath: 6.5, bathWindow: 0, bathView: 0.05, study: 5, studyLamp: 2.6, studyWindow: 0, studyView: ['#1f74d6', 0.3], sky: '#26303f', skyGain: 0.5, glow: 60, hemi: 0.02, bounce: 0.7, exposure: 0.145, balance: [1.03, 0.94, 1.2] },
+  day: { window: 34, windowColor: '#e9efff', bulb: 5.5, bulbColor: '#ffd9a6', kitchen: 9, pane: 18, hall: 3.6, hallColor: '#ffecd0', hallPane: 0.34, porch: 0, porchWindow: 26, yard: 260, garden: 2.2, bath: 5.5, bathWindow: 9, bathView: 3.4, study: 5, studyLamp: 0, studyWindow: 9, studyView: ['#8cc0ff', 2.6], unused: 6.5, unusedLamp: 0, unusedWindow: 7, unusedView: 2.4, sky: '#f4f8ff', skyGain: 5, glow: 22, hemi: 0.05, bounce: 0.75, exposure: 0.165, balance: [1.0, 0.99, 1.04] },
+  night: { window: 0, windowColor: '#ffffff', bulb: 13, bulbColor: '#ffcf9c', kitchen: 9, pane: 0, hall: 7, hallColor: '#ffdcae', hallPane: 0.012, porch: 7, porchWindow: 0, yard: 0, garden: 0.06, bath: 6.5, bathWindow: 0, bathView: 0.05, study: 5, studyLamp: 2.6, studyWindow: 0, studyView: ['#1f74d6', 0.3], unused: 7, unusedLamp: 3, unusedWindow: 0, unusedView: 0.12, sky: '#26303f', skyGain: 0.5, glow: 60, hemi: 0.02, bounce: 0.7, exposure: 0.145, balance: [1.03, 0.94, 1.2] },
 };
 
 // Where each room's indirect light is seen from. All but the main room's lights only that room.
-const EYES = { main: [2.85, 1.45, 2.3], kitchen: [2.3, 1.45, -1.3], hall: [7.8, 1.4, -0.85], porch: [9.25, 1.45, -5.0], yard: [8.9, 1.3, -7.9], bathroom: [6.95, 1.4, -5.0], study: [3.5, 1.5, -5.1] };
+const EYES = { main: [2.85, 1.45, 2.3], kitchen: [2.3, 1.45, -1.3], hall: [7.8, 1.4, -0.85], porch: [9.25, 1.45, -5.0], yard: [8.9, 1.3, -7.9], bathroom: [6.95, 1.4, -5.0], study: [3.5, 1.5, -5.1], unused: [6.75, 1.5, 1.9] };
 // The parts of the house whose lamps can be on together: the hall is always one of them. The
-// gabinet is never lit along with the east, and has as many lamps of each kind, so that it
-// can do with the shaders there are for that.
-const IN_STUDY = { west: true, hall: true, east: false, study: true };
-const SETS = [...[[true, false], [false, true], [true, true]].map(([west, east]) => ({ west, hall: true, east })), IN_STUDY, { ...IN_STUDY, west: false }];
+// gabinet and the unused room are never lit along with the east or each other, and have as
+// many lamps of each kind, so that they can do with the shaders there are for that.
+const ANNEX = { study: { west: true, hall: true, east: false, study: true }, unused: { west: true, hall: true, east: false, unused: true } };
+const annexOf = (parts) => Object.keys(ANNEX).find((name) => parts[name]);
+const SETS = [...[[true, false], [false, true], [true, true]].map(([west, east]) => ({ west, hall: true, east })), ...Object.values(ANNEX).flatMap((s) => [s, { ...s, west: false }])];
 const nowhere = new THREE.PerspectiveCamera(); nowhere.position.y = 1e4; nowhere.updateMatrixWorld();
 
 export class Lighting {
@@ -50,7 +52,9 @@ export class Lighting {
     this.bathWindow.shadow.camera.near = 0.8;
     const sx = (STUDY_WIN.x0 + STUDY_WIN.x1) / 2;
     this.studyWindows = [[-0.3, 1.5, 3.6, -4.8], [0.3, 1.75, 3.9, -4.4], [0, 1.95, 2.9, -4.9]].map(([dx, y, tx, tz]) => spot(sx + dx, y, tx, tz, STUDY.z0 + 0.3, 1024));
-    for (const l of this.studyWindows) l.shadow.camera.near = 0.3;
+    const ux = (UNUSED_WIN.x0 + UNUSED_WIN.x1) / 2;
+    this.unusedWindows = [[-0.35, 1.6, 6.6, 1.2], [0.35, 1.75, 7.6, 1.4], [0, 1.95, 7.0, 2.0]].map(([dx, y, tx, tz]) => spot(ux + dx, y, tx, tz, UNUSED.z1 - 0.34, 1024));
+    for (const l of [...this.studyWindows, ...this.unusedWindows]) l.shadow.camera.near = 0.3;
     // sky over the yard, in through the front door and the window beside it
     this.yard = spot(9.9, 3.4, 9.0, -6.6, -12.2);
     this.yard.angle = 0.6;
@@ -73,9 +77,11 @@ export class Lighting {
     this.bathBulb = point(BATH_LAMP.x, BATH_LAMP.y, BATH_LAMP.z);
     this.studyBulb = point(STUDY_LAMP.x, STUDY_LAMP.y, STUDY_LAMP.z);
     this.studyLamp = point(STUDY_LAMP.x + 0.1, STUDY_LAMP.y + 0.05, -3.5);
-    for (const l of [this.kitchenBulb, this.hallBulb, this.porchBulb, this.bathBulb, this.studyBulb, this.studyLamp]) l.shadow.camera.near = 0.3;
+    this.unusedBulb = point(UNUSED_LAMP.x, UNUSED_LAMP.y, UNUSED_LAMP.z);
+    this.unusedLamp = point(UNUSED_LAMP.x + 0.35, UNUSED_LAMP.y + 0.05, UNUSED_LAMP.z - 0.75);
+    for (const l of [this.kitchenBulb, this.hallBulb, this.porchBulb, this.bathBulb, this.studyBulb, this.studyLamp, this.unusedBulb, this.unusedLamp]) l.shadow.camera.near = 0.3;
     // lamps by the part of the house they light, for show()
-    this.parts = { west: [...this.windows, this.bulb, this.kitchenBulb, this.pane], hall: [this.hallBulb], east: [this.porchBulb, this.porchWindow, this.yard, this.bathBulb, this.bathWindow], study: [this.studyBulb, this.studyLamp, ...this.studyWindows] };
+    this.parts = { west: [...this.windows, this.bulb, this.kitchenBulb, this.pane], hall: [this.hallBulb], east: [this.porchBulb, this.porchWindow, this.yard, this.bathBulb, this.bathWindow], study: [this.studyBulb, this.studyLamp, ...this.studyWindows], unused: [this.unusedBulb, this.unusedLamp, ...this.unusedWindows] };
     this.shown = { west: true, hall: true, east: false };
     this.hemi = new THREE.HemisphereLight('#fff6e6', '#6b5136', 0.1);
     scene.add(this.hemi);
@@ -89,7 +95,7 @@ export class Lighting {
       const g = rooms[name], mats = new Set();
       if (name in EYES) {
         g.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) if (m.isMeshStandardMaterial) { mats.add(m); m.envMap = this.black; } });
-        this.rooms.push({ eye: EYES[name], mats, parts: name === 'study' ? IN_STUDY : undefined });
+        this.rooms.push({ eye: EYES[name], mats, parts: ANNEX[name] });
       }
       if (name === 'yard') {
         this.garden = g.userData.unlit;
@@ -97,25 +103,27 @@ export class Lighting {
         this.standIn(false);
       } else this[name] = g;
       if (['porch', 'yard', 'bathroom'].includes(name)) { this.east.push(g); g.visible = false; this.closed = true; }
-      if (name === 'study') g.visible = false;
+      if (name in ANNEX) g.visible = false;
     }
   }
 
   open() { this.closed = false; this.show(this.shown); }
-  get groups() { return [...this.west, this.hall, ...this.east, ...(this.study ? [this.study] : [])]; }
+  get annexes() { return Object.keys(ANNEX).filter((name) => this[name]).map((name) => this[name]); }
+  get groups() { return [...this.west, this.hall, ...this.east, ...this.annexes]; }
 
   // How bright each lamp is in this mood.
   levels(mood) {
     const m = MOODS[mood], { windows } = this;
-    return new Map([...windows.map((l) => [l, m.window / windows.length]), [this.bulb, m.bulb], [this.kitchenBulb, m.kitchen], [this.pane, m.pane], [this.hallBulb, m.hall], [this.porchBulb, m.porch], [this.porchWindow, m.porchWindow], [this.yard, m.yard], [this.bathBulb, m.bath], [this.bathWindow, m.bathWindow], [this.studyBulb, m.study], [this.studyLamp, m.studyLamp], ...this.studyWindows.map((l) => [l, m.studyWindow / 3])]);
+    return new Map([...windows.map((l) => [l, m.window / windows.length]), [this.bulb, m.bulb], [this.kitchenBulb, m.kitchen], [this.pane, m.pane], [this.hallBulb, m.hall], [this.porchBulb, m.porch], [this.porchWindow, m.porchWindow], [this.yard, m.yard], [this.bathBulb, m.bath], [this.bathWindow, m.bathWindow], [this.studyBulb, m.study], [this.studyLamp, m.studyLamp], ...this.studyWindows.map((l) => [l, m.studyWindow / 3]), [this.unusedBulb, m.unused], [this.unusedLamp, m.unusedLamp], ...this.unusedWindows.map((l) => [l, m.unusedWindow / 3])]);
   }
 
   // Set the lamps, and everything that glows, for this mood.
   paint(mood) {
-    const m = MOODS[mood], glow = (o, v = m.glow) => o.userData.glow.color.set(m.bulbColor).multiplyScalar(v), { shell, kitchen, hall, porch, bathroom, study } = this;
+    const m = MOODS[mood], glow = (o, v = m.glow) => o.userData.glow.color.set(m.bulbColor).multiplyScalar(v), { shell, kitchen, hall, porch, bathroom, study, unused } = this;
     this.mood = mood;
     this.level = this.levels(mood);
     for (const [l, v] of this.level) { l.intensity = v; l.color.set(l.isPointLight ? m.bulbColor : m.windowColor); }
+    this.hallBulb.color.set(m.hallColor);
     this.hemi.intensity = m.hemi;
     this.scene.environmentIntensity = m.bounce;
     for (const { mats } of this.rooms) for (const k of mats ?? []) k.envMapIntensity = m.bounce;
@@ -131,6 +139,7 @@ export class Lighting {
     for (const g of this.garden) g.color.set(m.sky).multiplyScalar(m.garden);
     if (bathroom) { glow(bathroom); bathroom.userData.daylight.color.set(m.sky).multiplyScalar(m.bathView); }
     if (study) { glow(study); study.userData.daylight.color.set(m.studyView[0]).multiplyScalar(m.studyView[1]); }
+    if (unused) { glow(unused, m.glow * 0.5); unused.userData.daylight.color.set(m.sky).multiplyScalar(m.unusedView); }
     for (const l of this.level.keys()) l.shadow.needsUpdate = true;
     this.renderer.shadowMap.needsUpdate = true;
     return m;
@@ -148,8 +157,8 @@ export class Lighting {
   show(parts, level = this.level, closed = this.closed) {
     this.shown = parts;
     for (const g of this.west) g.visible = parts.west;
-    for (const g of this.east) g.visible = !closed && !parts.study;
-    if (this.study) this.study.visible = !!parts.study;
+    for (const g of this.east) g.visible = !closed && !annexOf(parts);
+    for (const name in ANNEX) if (this[name]) this[name].visible = !!parts[name];
     for (const part in this.parts) for (const l of this.parts[part]) {
       const on = !!parts[part] && level.get(l) > 0;
       if (l.visible !== on) { l.visible = on; this.renderer.shadowMap.needsUpdate = true; }
@@ -174,8 +183,9 @@ export class Lighting {
   *compile(ahead, camera, mood = this.mood, groups = this.groups, sets = SETS) {
     const level = this.levels(mood);
     for (const parts of sets) for (const g of groups) {
-      if (parts.study && g !== this.study) continue;
-      const lit = g === this.study ? !!parts.study : parts.west || !this.west.includes(g);
+      const annex = this[annexOf(parts)];
+      if (annex && g !== annex) continue;
+      const lit = this.annexes.includes(g) ? g === annex : parts.west || !this.west.includes(g);
       const fresh = this.whole(() => ahead.compile(g, camera, this.scene, lit), parts, level);
       this.fresh.push(...fresh.map((o) => ({ o, parts, level })));
       yield;
@@ -184,7 +194,7 @@ export class Lighting {
 
   // Use each of those shaders for the first time.
   *prime(ahead) {
-    for (const { o, parts, level } of this.fresh.splice(0)) for (const target of parts.study || (parts.west && parts.east) ? [ahead.target, ahead.cube] : [ahead.target]) {
+    for (const { o, parts, level } of this.fresh.splice(0)) for (const target of annexOf(parts) || (parts.west && parts.east) ? [ahead.target, ahead.cube] : [ahead.target]) {
       this.whole(() => ahead.prime(o, this.scene, target), parts, level);
       yield;
     }
@@ -196,7 +206,7 @@ export class Lighting {
     for (const [l, v] of this.level) {
       if (!v) continue;
       l.shadow.needsUpdate = renderer.shadowMap.needsUpdate = true;
-      this.whole(() => { renderer.setRenderTarget(target); renderer.render(scene, nowhere); renderer.setRenderTarget(null); }, this.parts.study.includes(l) ? IN_STUDY : undefined);
+      this.whole(() => { renderer.setRenderTarget(target); renderer.render(scene, nowhere); renderer.setRenderTarget(null); }, Object.values(ANNEX).find((s) => this.parts[annexOf(s)].includes(l)));
       yield;
     }
   }
@@ -206,7 +216,7 @@ export class Lighting {
   *warm(camera, target) {
     const { renderer, scene, groups } = this;
     for (const parts of SETS) for (const g of groups) {
-      if ((!parts.west && this.west.includes(g)) || !!parts.study !== (g === this.study)) continue;
+      if ((!parts.west && this.west.includes(g)) || (this.annexes.includes(g) ? g : undefined) !== this[annexOf(parts)]) continue;
       this.whole(() => {
         const others = groups.filter((o) => o !== g && o.visible), culled = [];
         for (const o of others) o.visible = false;
