@@ -13,7 +13,7 @@ import * as P from './paint.js';
 
 export const GROUND = -0.68;
 export const HOUSE = { x0: 0, x1: 11.07, z0: FRONT.out, z1: 4.55 };
-const { x0, x1, z0, z1 } = HOUSE, EAVE = 2.74, MID = (z0 + z1) / 2, RISE = 3.5, OVER = 0.42, SILL = 0.86;
+const { x0, x1, z0, z1 } = HOUSE, EAVE = 2.74, MID = (z0 + z1) / 2, RISE = 3.5, OVER = 0.42, SILL = 0.86, TURN = 5.7;
 const small = { detail: 3 };
 
 // Rectangles of one wall, left to right along it, with `holes` [a, b, y0, y1] left out.
@@ -50,8 +50,12 @@ function walls() {
   };
   for (const side of 'nsew') {
     const [a, b] = side === 'n' || side === 's' ? [x0, x1] : [z0, z1], holes = openings[side];
-    clad(side, side === 'n' ? boards : lap, a, b, SILL, EAVE + 0.06, holes, 0.02, side === 'n' ? 1 : 2.4, side === 'n' ? 2.4 : 1);
-    clad(side, side === 'n' ? boards : iron, a, b, 0, SILL, holes, 0.035, side === 'n' ? 1 : 0.5, 2.4);
+    // upright boards about the porch, level ones over sheet iron everywhere else
+    for (const [p, q, plain] of side === 'n' ? [[a, TURN, true], [TURN, b, false]] : [[a, b, true]]) {
+      clad(side, plain ? lap : boards, p, q, SILL, EAVE + 0.06, holes, 0.02, plain ? 2.4 : 1, plain ? 1 : 2.4);
+      clad(side, plain ? iron : boards, p, q, 0, SILL, holes, 0.035, plain ? 0.5 : 1, 2.4);
+    }
+    if (side === 'n') trim(side, rust, TURN - 0.05, TURN + 0.05, 0, EAVE, 0.04, 0.02);
     clad(side, stone, a, b, GROUND, 0, [], 0.05, 3, 1.4);
     for (const [p, q] of side === 'n' ? [[a, door[0] - 0.09], [door[1] + 0.09, b]] : [[a, b]]) {
       trim(side, rust, p - 0.05, q + 0.05, SILL - 0.05, 0.06, 0.09, 0); trim(side, metal, p - 0.06, q + 0.06, SILL + 0.01, 0.012, 0.12, 0); trim(side, metal, p - 0.05, q + 0.05, -0.02, 0.04, 0.09, 0);
@@ -151,4 +155,16 @@ function leaning() {
   return g;
 }
 
-export const buildHouse = () => group(walls(), landing(), leaning());
+// North-west corner: the gutter, the green pipe down from it, an old bench along the wall.
+function corner() {
+  const g = new THREE.Group(), b = new Batch(), green = mat('#1b6a42', 0.55), z = z0 - 0.1, out = z0 - OVER - 0.07, gutter = cyl(0.062, 0.062, 7.45, green);
+  gutter.rotation.z = Math.PI / 2; gutter.position.set(3.4, EAVE - 0.16, out);
+  const pipe = (pts) => cable(pts, 0.056, green, 30);
+  g.add(gutter, pipe([[-0.04, EAVE - 0.18, out], [-0.04, EAVE - 0.3, out + 0.02], [-0.045, EAVE - 0.55, z - 0.06], [-0.045, EAVE - 0.72, z]]), cyl(0.056, 0.056, EAVE - 0.72 - GROUND, green, -0.045, GROUND, z, 20));
+  for (const y of [-0.42, 0.55, 1.5]) g.add(cyl(0.064, 0.064, 0.07, green, -0.045, y, z, 20));
+  b.bar([0.28, GROUND + 0.37, z0 - 0.27], [2.3, GROUND + 0.37, z0 - 0.3], 0.27, 0.13, '#6e4a39').box(0.14, 0.31, 0.24, '#57402f', 0.6, GROUND, z0 - 0.28).box(0.14, 0.31, 0.24, '#57402f', 2.0, GROUND, z0 - 0.28).bar([1.1, GROUND + 0.46, z0 - 0.2], [2.5, GROUND + 0.47, z0 - 0.26], 0.3, 0.015, '#8b95a0');
+  g.add(b.build(texMat(T.wood('#ffffff', '#8f857a', 848), 0.8)));
+  return g;
+}
+
+export const buildHouse = () => group(walls(), landing(), leaning(), corner());

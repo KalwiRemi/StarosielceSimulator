@@ -27,6 +27,11 @@ export const groundTint = () => make(1380, 1800, (g, w, h) => {
   dabs(1500, ['#4b4338', '#8d7f69', '#c8bda8'], [11, 19, -8, 14], 0.045, 0.6);
   patch('#8c8259', [[-14, 20.8], [32, 20.8], [32, 26], [-14, 26]], 4);
   dabs(500, ['#a79a6c', '#6f6d3c', '#74694b'], [-14, 32, 20.8, 26], 0.4, 0.5);
+  // the strip west of the house: rank green, dark and damp at the foot of the wall
+  patch('#5c5c38', [[-3, -13.5], [1, -12.5], [4.2, -9.4], [3.6, -7.2], [0, -7.2], [-3, -9]], 16);
+  patch('#48562a', [[-3, -11.5], [-0.4, -10.8], [0.6, -7.6], [-0.1, -6.9], [0.05, 4.6], [0.8, 14], [-3, 14]], 9);
+  dabs(800, ['#3d5a22', '#5a7a30', '#37431f', '#6b6a3a', '#4c4630'], [-3, 0.1, -12, 14], 0.16, 0.6);
+  patch('#322d24', [[-3.1, -28], [-2.72, -28], [-2.62, 14], [-3.1, 14]], 4);
   soften(g, w, h, 1.4);
 });
 
@@ -115,8 +120,8 @@ export const blades = () => make(256, 256, (g, w, h) => {
   for (let i = 0; i < 30; i++) { const x = w * (0.2 + r() * 0.6), v = 130 + r() * 125, l = (r() - 0.5) * 200; g.strokeStyle = `rgb(${v},${v},${v * 0.92})`; g.lineWidth = 2 + r() * 3.5; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + l * 0.2, h * 0.5, x + l, h * (0.05 + r() * 0.55)); g.stroke(); }
 });
 
-export const wire = () => make(256, 256, (g, w, h) => {
-  g.strokeStyle = '#8d918f'; g.lineWidth = 5;
+export const wire = (color = '#8d918f', width = 5) => make(256, 256, (g, w, h) => {
+  g.strokeStyle = color; g.lineWidth = width;
   for (let i = -8; i < 16; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32 + h, h); g.moveTo(i * 32, 0); g.lineTo(i * 32 - h, h); g.stroke(); }
 }, { repeat: true });
 
@@ -185,4 +190,82 @@ export const stones = () => make(1024, 512, (g, w, h) => {
   fill(g, '#8b8272', w, h);
   for (let j = 0; j < 4; j++) for (let x = -40, y = j * h / 4; x < w;) { const l = 90 + r() * 110, v = r() * 50, q = h / 4; g.fillStyle = `rgb(${120 + v},${110 + v * 0.95},${94 + v * 0.85})`; g.beginPath(); g.roundRect(x + 6, y + 6 + r() * 5, l - 12, q - 14, 26); g.fill(); g.fillStyle = 'rgba(40,34,28,.35)'; g.fillRect(x + 16, y + q - 14, l - 34, 5); x += l; }
   speckle(g, w, h, r, 5000, ['#4f483d', '#d5cbb6'], [1, 4], 0.25);
+}, { repeat: true });
+
+// Fence slabs of cast concrete, 2 m by 0.5 m, one above the other: the top one new and pale,
+// those below it stained and damp. Daylight shows here and there through the joints.
+export const slabs = () => make(1024, 1024, (g, w, h) => {
+  const r = rng(825), q = h / 4;
+  for (let j = 0; j < 4; j++) {
+    const y = j * q, low = j > 0;
+    g.save(); g.beginPath(); g.rect(0, y, w, q); g.clip(); g.translate(0, y);
+    fill(g, ['#bcb19e', '#aaa08e', '#a29886', '#988e7d'][j], w, q);
+    blotches(g, w, q, r, low ? 30 : 12, low ? '#c2b9a6' : '#cdc4b2', [30, 150], low ? 0.4 : 0.25);
+    blotches(g, w, q, r, low ? 34 : 12, low ? '#645e52' : '#978e7f', [30, 160], low ? 0.34 : 0.3);
+    speckle(g, w, q, r, 2600, ['#c9c9c6', '#4a4b49'], [1, 3], 0.18);
+    for (let i = 0; i < (low ? 26 : 12); i++) { const x = r() * w, l = q * (0.15 + r() * 0.7), d = g.createLinearGradient(0, 0, 0, l); d.addColorStop(0, `rgba(52,52,50,${low ? 0.45 : 0.22})`); d.addColorStop(1, 'rgba(52,52,50,0)'); g.fillStyle = d; g.fillRect(x, 0, 3 + r() * 16, l); }
+    for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(38,37,36,.6)'; g.beginPath(); g.ellipse(r() * w, r() * q, 2 + r() * 5, 2 + r() * 4, 0, 0, 7); g.fill(); }
+    const d = g.createLinearGradient(0, q * 0.55, 0, q); d.addColorStop(0, 'rgba(48,48,46,0)'); d.addColorStop(1, `rgba(48,46,42,${low ? 0.34 : 0.2})`); g.fillStyle = d; g.fillRect(0, 0, w, q);
+    if (low) {
+      // joint: a ragged dark line with slits of light
+      g.lineCap = 'round'; g.strokeStyle = '#232322'; g.lineWidth = 7; g.beginPath(); for (let x = 0; x <= w; x += 32) g.lineTo(x, 3 + Math.sin((x / w) * 6.283 * 2 + j) * 2 + r() * 3); g.stroke();
+      for (let i = 0; i < 4; i++) { const x = r() * w * 0.85, l = 30 + r() * 110; g.strokeStyle = '#ffffff'; g.lineWidth = 3 + r() * 3; g.beginPath(); g.moveTo(x, 4); g.lineTo(x + l, 5 + r() * 3); g.stroke(); }
+    }
+    g.restore();
+  }
+}, { repeat: true });
+
+// One leaf from (x, y) in direction a, l long and w wide, its halves unequally lit.
+function leaf(g, x, y, a, l, w, v) {
+  g.save(); g.translate(x, y); g.rotate(a);
+  for (const s of [-1, 1]) { const k = v * (s < 0 ? 1 : 0.78); g.fillStyle = `rgb(${k},${k},${k})`; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(l * 0.25, s * w * 0.75, l * 0.7, s * w * 0.6, l, 0); g.closePath(); g.fill(); }
+  g.restore();
+}
+
+// Twig of a fruit tree with a dozen narrow leaves, pale so that a tint gives the colour.
+export const foliage = () => make(256, 256, (g, w, h) => {
+  const r = rng(827);
+  g.lineCap = 'round'; g.strokeStyle = '#4c453c'; g.lineWidth = 4;
+  for (const [x0, x1, bend] of [[0.5, 0.42, -22], [0.52, 0.72, 20]]) {
+    const at = (t) => [w * (x0 + (x1 - x0) * t) + Math.sin(t * 3.1) * bend, h * (0.97 - 0.82 * t)];
+    g.beginPath(); for (let t = 0; t <= 1.01; t += 0.1) g.lineTo(...at(t)); g.stroke();
+    for (let i = 0; i < 9; i++) { const t = 0.14 + i * 0.1, [x, y] = at(t), s = i % 2 ? 1 : -1; leaf(g, x, y, -Math.PI / 2 + s * (0.75 + r() * 0.7), 50 + r() * 26, 15 + r() * 7, 150 + r() * 105); }
+    leaf(g, ...at(1), -Math.PI / 2 + (r() - 0.5), 42, 15, 235);
+  }
+});
+
+// Vine leaf: five lobes, curled and torn at the edge.
+function lobed(g, r, x, y, a, s, v) {
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(1, 0.72 + r() * 0.4); g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath();
+  for (let i = 0; i <= 40; i++) { const t = (i / 40) * 6.283, k = s * (0.76 + 0.15 * Math.cos(t * 5) + r() * 0.1) * (1 - 0.35 * Math.exp(-((t - 3.14) ** 2) * 6)); g.lineTo(Math.cos(t) * k, Math.sin(t) * k); }
+  g.fill();
+  g.strokeStyle = `rgba(40,34,26,.45)`; g.lineWidth = Math.max(1, s * 0.05); for (const t of [-1.25, -0.6, 0, 0.6, 1.25]) { g.beginPath(); g.moveTo(-s * 0.5, 0); g.lineTo(Math.cos(t) * s * 0.7, Math.sin(t) * s * 0.7); g.stroke(); }
+  g.fillStyle = 'rgba(30,24,18,.35)'; g.beginPath(); g.ellipse(s * 0.1, s * 0.3, s * 0.45, s * 0.2, 0.4, 0, 7); g.fill();
+  g.restore();
+}
+export const vineLeaf = () => make(128, 128, (g, w, h) => lobed(g, rng(829), w * 0.52, h * 0.5, Math.PI / 2, w * 0.5, 235));
+// Withered vine leaves hanging from a bit of cane.
+export const withered = () => make(256, 256, (g, w, h) => {
+  const r = rng(831);
+  g.lineCap = 'round'; g.strokeStyle = '#8c7a68'; g.lineWidth = 4;
+  for (const k of [0.3, 0.62]) { g.beginPath(); g.moveTo(w * k, 0); g.quadraticCurveTo(w * (k + 0.16), h * 0.4, w * (k - 0.04), h * 0.95); g.stroke(); }
+  for (let i = 0; i < 13; i++) lobed(g, r, w * (0.16 + r() * 0.68), h * (0.14 + r() * 0.72), Math.PI / 2 + (r() - 0.5) * 1.1, 22 + r() * 16, 110 + r() * 145);
+});
+
+// Varnished softwood boards lying level, eight in 1.1 m.
+export const varnished = () => make(1024, 1024, (g, w, h) => {
+  const r = rng(833), n = 8, b = h / n;
+  for (let i = 0; i < n; i++) { const v = r() * 22; g.fillStyle = `rgb(${158 + v},${74 + v * 0.8},${35 + v * 0.5})`; g.fillRect(0, i * b, w, b + 1); }
+  grain(g, w, h, r, 150, '#7a3c12', 0.28, false);
+  for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(112,56,22,${0.35 + r() * 0.4})`; g.beginPath(); g.ellipse(r() * w, r() * h, 3 + r() * 6, 3 + r() * 3, 0, 0, 7); g.fill(); }
+  for (let i = 0; i < n; i++) { g.fillStyle = 'rgba(46,16,4,.95)'; g.fillRect(0, i * b, w, 17); g.fillStyle = 'rgba(255,222,170,.3)'; g.fillRect(0, i * b + 17, w, 5); }
+}, { repeat: true });
+
+// Pressed metal roof tiles, two by two to the repeat.
+export const metalTile = () => make(256, 256, (g, w, h) => {
+  const n = 2, a = w / n;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const d = g.createLinearGradient(i * a, 0, (i + 1) * a, 0); d.addColorStop(0, '#8d2c34'); d.addColorStop(0.35, '#cf5a60'); d.addColorStop(0.7, '#b8434b'); d.addColorStop(1, '#8d2c34'); g.fillStyle = d; g.fillRect(i * a, j * a, a + 1, a + 1);
+    g.fillStyle = 'rgba(74,14,20,.6)'; g.fillRect(i * a, (j + 1) * a - 16, a, 16);
+  }
 }, { repeat: true });

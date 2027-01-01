@@ -57,18 +57,29 @@ async function furnish(rooms, sets) {
   await gently(lighting.compile(ahead, camera, 'day', groups, sets));
 }
 
+const outdoors = (x, z) => z < FRONT.out || z > HOUSE.z1 || x < HOUSE.x0 || x > HOUSE.x1;
+
 // Doors follow the camera; a jump to another view finds them already open or shut. Until
 // the rest of the house is there, only the one to the hall opens.
-let toHall, scenes = [scene];
+let toHall, scenes = [scene], film = { balance: [1, 1, 1], exposure: 0.15 };
+// In the shade west of the house the camera opens up and balances for it, as it did in the
+// recording: the wall comes out grey and the sky burns away.
+const { smoothstep } = THREE.MathUtils;
+function meter(x, z) {
+  const shade = outdoors(x, z) ? (1 - smoothstep(x, 2.5, 6.5)) * (1 - smoothstep(z, -1, 4.5)) : 0, [r, g, b] = film.balance;
+  video.pass.lens.uniforms.uBalance.value.set(r * (1 + 0.1 * shade), g, b * (1 - 0.17 * shade));
+  video.pass.exposure.uniforms.uKeyLevel.value = film.exposure * (1 + 0.5 * shade);
+}
 const ajar = (d) => d.t > 0;
 function moveDoors(dt) {
   const whole = stage >= WHOLE;
   for (const d of whole ? doors : [toHall]) if (d.update(hand.pos, dt)) lighting.touch(d.lights);
   if (!whole) return lighting.show(FIRST);
-  const { x, z } = hand.pos, out = z < FRONT.out || z > HOUSE.z1 || x > HOUSE.x1, west = !out && (x < 5.1 || ajar(toHall));
+  const { x, z } = hand.pos, out = outdoors(x, z), west = !out && (x < 5.1 || ajar(toHall));
   lighting.show({ west, hall: true, east: !west || farDoors.some(ajar) });
   lighting.porch.userData.glare.visible = !out;
   outside.door(farDoors[1].t);
+  meter(x, z);
   // the yard is only drawn where it can be seen
   const inPorch = x > PORCH.x0 - 0.1 && z < PORCH.z1;
   scenes = out || inPorch || farDoors.slice(0, 2).some(ajar) ? [outside.scene, scene] : [scene];
@@ -87,9 +98,9 @@ function reach(s) {
   sign();
 }
 
-function expose({ balance, exposure }) {
-  video.pass.lens.uniforms.uBalance.value.fromArray(balance);
-  video.pass.exposure.uniforms.uKeyLevel.value = exposure;
+function expose(settings) {
+  film = settings;
+  meter(hand.pos.x, hand.pos.z);
   video.reset();
 }
 
@@ -107,7 +118,7 @@ function setMood(mood) {
 
 const turn = {};
 function goTo(i) {
-  const [x, , z] = VIEWS[i].p, wait = stage < (x < 5.1 || (x < HALL.x1 && z > HALL.z0) ? ROOMS : WHOLE);
+  const [x, , z] = VIEWS[i].p, inside = !outdoors(x, z) && (x < 5.1 || (x < HALL.x1 && z > HALL.z0)), wait = stage < (inside ? ROOMS : WHOLE);
   asked.view = wait ? i : null;
   sign();
   if (wait) return;

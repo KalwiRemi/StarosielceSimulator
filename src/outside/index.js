@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as P from './paint.js';
 import { GROUND, buildHouse } from './house.js';
 import { GROUNDS } from './yard.js';
+import { WEST } from './west.js';
 import { STREET } from './street.js';
 import { PORCH_LAMP } from '../room/porch.js';
 import { alike } from '../video/ahead.js';
@@ -48,7 +49,7 @@ export class Outside {
       });
     };
     add(buildHouse()); yield;
-    for (const part of [...GROUNDS, ...STREET]) { add(part(), GROUND); yield; }
+    for (const part of [...GROUNDS, ...WEST, ...STREET]) { add(part(), GROUND); yield; }
     const u = Math.atan2(SUN.z, -SUN.x) / (Math.PI * 2) + 0.5;
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(116, 48, 24), new THREE.MeshBasicMaterial({ map: P.sky(u, Math.acos(SUN.y) / Math.PI), side: THREE.BackSide, depthWrite: false, fog: false }));
     this.horizon = new THREE.Mesh(new THREE.CylinderGeometry(105, 105, 13, 64, 1, true), new THREE.MeshBasicMaterial({ map: P.skyline(), side: THREE.BackSide, transparent: true, depthWrite: false, fog: false }));

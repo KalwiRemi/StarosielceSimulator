@@ -179,10 +179,10 @@ function eastFence() {
 // Trees, evergreens and grass.
 function growing() {
   const g = new THREE.Group(), b = new Batch(), leaves = [], hang = [], turf = [], evergreen = mat('#10160c', 1);
-  tree(b, 951, 12.0, -22.4, { h: 7.5, girth: 0.24, limbs: 14, from: 0.25, reach: 0.6, droop: 0.32, color: '#5a5145' }); tree(b, 952, 4.0, -24.5, { h: 7, girth: 0.17, limbs: 11 }); tree(b, 953, -4.0, -21, { h: 7.5, girth: 0.18, limbs: 11 }); tree(b, 954, -3.5, -9, { h: 6, girth: 0.14, limbs: 10 });
+  tree(b, 951, 12.0, -22.4, { h: 7.5, girth: 0.24, limbs: 14, from: 0.25, reach: 0.6, droop: 0.32, color: '#5a5145' }); tree(b, 952, 4.0, -24.5, { h: 7, girth: 0.17, limbs: 11 }); tree(b, 953, -4.0, -21, { h: 7.5, girth: 0.18, limbs: 11 });
   tree(b, 955, 8.6, -25.5, { h: 5.5, girth: 0.12, limbs: 10, droop: 0.1 }); tree(b, 956, 24, -12, { h: 8, girth: 0.2, limbs: 11 }); tree(b, 957, 25, 3, { h: 8, girth: 0.2, limbs: 11 });
   ivy(hang, 958, 12.0, -22.4, 0.1, 4.6, 0.42, 420); ivy(hang, 959, 13.4, -21.8, 0.6, 3.4, 0.7, 260);
-  for (const [k, x, z, s, o] of [[961, 12.45, 5.35, [1.2, 5.2, 1.15]], [962, 11.75, 6.85, [0.85, 3.9, 0.85]], [963, 10.05, 9.6, [1.25, 3.4, 1.2]], [964, 8.3, 7.4, [1.1, 4.2, 1.1]], [965, 2.2, -27.4, [0.9, 4.4, 0.9], { density: 60 }], [966, -7.5, -14, [1.6, 5.5, 1.6], { density: 40 }], [967, -8.2, -9.5, [1.5, 4.2, 1.8], { density: 40 }]]) g.add(new THREE.Mesh(yew(leaves, k, x, z, s, o), evergreen));
+  for (const [k, x, z, s, o] of [[961, 12.45, 5.35, [1.2, 5.2, 1.15]], [962, 11.75, 6.85, [0.85, 3.9, 0.85]], [963, 10.05, 9.6, [1.25, 3.4, 1.2]], [964, 8.3, 7.4, [1.1, 4.2, 1.1]], [965, 2.2, -27.4, [0.9, 4.4, 0.9], { density: 60 }]]) g.add(new THREE.Mesh(yew(leaves, k, x, z, s, o), evergreen));
   tufts(turf, 971, [-6, 7.4, -23, -10.8], 2600, 0.26, ['#b3a26c', '#9c8f58', '#7f8a44', '#c4b684']); tufts(turf, 972, [8.6, 11.6, -21, -15.4], 420, 0.2, ['#55772c', '#8f8850', '#6c8536']); tufts(turf, 973, [-6, 10.4, 5.2, 13.4], 1500, 0.17, ['#8b8a4a', '#6c7a38', '#a3965c']); tufts(turf, 974, [13.3, 14.2, -1, 12], 320, 0.07, ['#8b8a4a', '#6c7a38']); tufts(turf, 975, [18.2, 19.1, -4, 13], 220, 0.18, ['#8b8a4a', '#a3965c']); tufts(turf, 976, [-6, 28, 21, 26], 900, 0.4, ['#b3a26c', '#9c8f58', '#a99b6a']);
   const twig = P.sprig(), blade = P.blades();
   g.add(b.build(texMat(P.bark(), 0.95)), cards(leaves, leaf(twig), { seed: 981 }), cards(hang, leaf(twig), { seed: 982 }), grass(turf, leaf(blade)));
@@ -196,8 +196,6 @@ function beyond() {
   g.add(box(10, 3.1, 5, cream, -2, 0, -31), box(10.6, 0.25, 5.8, grey, -2, 3.1, -31), box(13, 2.5, 0.3, brick, 8.8, 0, -29.2), box(13, 0.12, 0.6, roof, 8.8, 2.5, -29.2), box(6, 2.6, 4, cream, 13, 0, -33), box(6.4, 0.2, 4.6, grey, 13, 2.6, -33));
   for (const x of [-5.5, -2.4, 1.2, 11.6, 14.4]) g.add(box(0.8, 0.9, 0.05, dark, x, 1.3, x > 5 ? -30.98 : -28.48));
   g.add(box(3.2, 2.3, 2.2, mat('#1f3b30', 0.8), 14.5, 0, -25), box(3.5, 0.1, 2.5, grey, 14.5, 2.3, -25));
-  // and to the west: a barn end on, a lower wall running up to it
-  g.add(box(6, 3.4, 11, cream, -14, 0, -19), box(6.8, 0.25, 11.8, grey, -14, 3.4, -19), box(0.3, 2.1, 22, brick, -10.6, 0, -2.5), box(0.5, 0.1, 22, roof, -10.6, 2.1, -2.5)); for (const z of [-22, -18.5, -15.6]) g.add(box(0.05, 1.0, 0.9, dark, -10.98, 1.3, z));
   // barrel at the foot of the ivy
   const blue = mat('#1f78d8', 0.35); g.add(cyl(0.27, 0.27, 0.86, blue, 11.1, 0, -20.6, 28)); for (const y of [0.05, 0.3, 0.58, 0.84]) g.add(mesh(new THREE.TorusGeometry(0.27, 0.018, 8, 28), blue, 11.1, y, -20.6, [Math.PI / 2, 0, 0]));
   return g;

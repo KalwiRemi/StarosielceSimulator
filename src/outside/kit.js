@@ -101,10 +101,10 @@ export class Batch {
 
 // Leafy cards at `spots` of { p, n, s, c }: position, the way they face, size and colour.
 // They are lit as if each lay flat on the bush, or the light would flicker from leaf to leaf.
-export function cards(spots, material, { fan = 4, tilt = 0.7, seed = 1 } = {}) {
+export function cards(spots, material, { fan = 4, tilt = 0.7, seed = 1, roll: turn = 6.28 } = {}) {
   const r = rng(seed), quads = new THREE.BufferGeometry(), pos = [], nor = [], uv = [], idx = [], v = new THREE.Vector3(), e = new THREE.Euler();
   for (let i = 0; i < fan; i++) {
-    e.set((r() - 0.5) * tilt * 2, (r() - 0.5) * tilt * 2, r() * 6.28);
+    e.set((r() - 0.5) * tilt * 2, (r() - 0.5) * tilt * 2, r() * turn);
     const o = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5, r() * 0.3];
     for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { v.set(x, y, 0).applyEuler(e); pos.push(v.x + o[0], v.y + o[1], v.z + o[2]); nor.push(0, 0, 1); uv.push(x + 0.5, y + 0.5); }
     idx.push(...[0, 1, 2, 0, 2, 3].map((k) => k + i * 4));

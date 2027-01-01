@@ -8,10 +8,11 @@ import { BATH } from './room/bathroom.js';
 import { GROUND, HOUSE } from './outside/house.js';
 import { GATE } from './outside/street.js';
 import { SHED } from './outside/yard.js';
+import { WALL } from './outside/west.js';
 
 // Solid boxes: x0, x1, y0, y1, z0, z1
 const SOLIDS = [
-  [K.x0 - 1, DOOR.x0, 0, H, -0.12, 0], [DOOR.x1, W + 1, 0, H, -0.12, 0], [DOOR.x0, DOOR.x1, DOOR.h, H, -0.12, 0], // kitchen wall
+  [HOUSE.x0, DOOR.x0, 0, H, -0.12, 0], [DOOR.x1, W + 1, 0, H, -0.12, 0], [DOOR.x0, DOOR.x1, DOOR.h, H, -0.12, 0], // kitchen wall
   [1.29, 2.88, 0, 1.18, K.z0, -1.79], [0.75, 3.12, 1.48, 2.2, K.z0, -2.06], [2.88, 3.24, 0, 0.82, K.z0, -1.93], // worktop, wall cupboards, buckets
   [K.x0, 0.87, 0, 1.0, -1.52, -0.44], [0.75, 1.1, 0, 0.55, -1.26, -0.9], [K.x0, 1.29, 0, 1.25, K.z0, -1.62], // window table, stool, corner heap and chair
   [1.27, 1.6, 0, 2.08, -0.5, -0.12], [1.6, 2.05, 0, 2.08, -0.36, -0.12], // open door
@@ -39,6 +40,9 @@ const SOLIDS = [
   [7.3, 10.4, GROUND, 0.5, -14.0, -11.6], [4.4, 8.6, GROUND, 0.2, -15.7, -13.9], [5.2, 9.4, GROUND, 0.9, -21, -17.6], [8.65, 8.9, GROUND, 1.4, -17.35, -17.1], [9.7, 10.6, 0.3, 1.7, -16.5, -15.7], [10.4, 11.4, 0.3, 1.7, -15.9, -15.1],
   [14.5, 16.85, GROUND, 2.4, -10.4, -3.9], [12.4, 13.1, GROUND, 3, -10.6, -9.85], [13.05, 13.65, GROUND, 3, -5.75, -5.0], [11.68, 12.15, GROUND, 0.12, -10.25, -9.75], [12.2, 13.35, GROUND, -0.2, -8.6, -6.9], [13.9, 14.1, GROUND, 2.4, -11.3, -4.9],
   [11.7, 12.6, GROUND, 0.8, -12.2, -10.9], [11.7, 12.6, GROUND, 0.5, -19.2, -14.1],
+  // west side: the vine, stumps, trees, bench
+  [WALL.x, -1.95, GROUND, 1.5, -13.5, -8.3], [-2.0, -1.45, GROUND, -0.2, -8.35, -7.85], [-1.3, -1.1, GROUND, -0.3, -7.65, -7.45], [-0.65, -0.35, GROUND, 3, -10.55, -10.2],
+  [-2.2, -1.95, GROUND, 3, -4.65, -4.4], [-2.35, -2.0, GROUND, 3, -0.25, 0.45], [-1.85, -1.65, GROUND, 3, 4.8, 5.0], [-2.4, -2.2, GROUND, 3, 8.7, 8.9], [-0.3, -0.1, GROUND, 3, 11.8, 12.0], [0.25, 2.5, GROUND, -0.15, -7.55, HOUSE.z0],
 ];
 const R = 0.1;
 
@@ -55,10 +59,13 @@ const ZONES = [
   [TO_BATH.gap[0] + R, TO_BATH.gap[1] - R, BATH.z1 - R, ANTE.z0 + R],
   [FRONT.gap[0] + R, FRONT.gap[1] - R, FRONT.out - R, PORCH.z0 + R],
 ];
-// Out of doors: the steps, the garden, both sides of the landing, the drive and the south side.
+// Out of doors: the steps, the garden, both sides of the landing, the drive, the south side,
+// then past the corner of the house and down the strip along the neighbours' wall.
+const STRIP = WALL.x + 0.5;
 const YARD = [
   [8.1, 9.6, -9.6, LANDING.z0 + R], [4, SHED.x0 - R, -20.2, -9.5], [4, LANDING.x0 - R, -9.6, FRONT.out - 0.2], [LANDING.x1 + R, 13.85, -9.6, FRONT.out - 0.2],
-  [12.3, 13.85, -10.6, -9.4], [HOUSE.x1 + 0.2, 13.85, -7.4, -4.7], [HOUSE.x1 + 0.2, 19, -4.8, GATE - 0.25], [5, 11.4, HOUSE.z1 + 0.2, GATE - 0.25],
+  [12.3, 13.85, -10.6, -9.4], [HOUSE.x1 + 0.2, 13.85, -7.4, -4.7], [HOUSE.x1 + 0.2, 19, -4.8, GATE - 0.25], [STRIP, 11.4, HOUSE.z1 + 0.2, GATE - 0.25],
+  [STRIP, 4.2, -11.4, HOUSE.z0 - 0.22], [STRIP, HOUSE.x0 - 0.2, -9.6, GATE - 0.25],
 ];
 const within = (p, zones) => zones.some(([a, b, c, d]) => p.x >= a && p.x <= b && p.z >= c && p.z <= d);
 
@@ -120,9 +127,16 @@ export const VIEWS = [
   { p: [12.5, 1.1, -4.9], yaw: 26, pitch: -13, fov: 56, roll: 0 },
   { p: [10.9, 0.95, -10.4], yaw: 52, pitch: -10, fov: 58, roll: 0 },
   { p: [17.6, 0.9, 3.4], yaw: 62, pitch: 3, fov: 66, roll: 0 },
+  // to the left on leaving the house: up to the corner, the wall, down the strip, the vine,
+  // and back from the street end
+  { p: [2.95, 0.68, -8.95], yaw: 96.5, pitch: -2, fov: 38, roll: 0 },
+  { p: [-0.2, 0.85, -7.35], yaw: 92, pitch: 4, fov: 38, roll: 0 },
+  { p: [-0.25, 0.85, -7.2], yaw: 138, pitch: 5, fov: 40, roll: 0 },
+  { p: [-0.25, 0.85, -7.6], yaw: 58, pitch: 4, fov: 40, roll: 0 },
+  { p: [-1.3, 0.95, 3.4], yaw: 12, pitch: 1, fov: 56, roll: 0 },
 ];
 // Keys that step through a run of those views.
-export const TOURS = { KeyK: [12, 20], KeyP: [20, 26], KeyB: [26, 32], KeyO: [32, 41] };
+export const TOURS = { KeyK: [12, 20], KeyP: [20, 26], KeyB: [26, 32], KeyO: [32, 46] };
 const rad = THREE.MathUtils.degToRad;
 
 export class HandheldCamera {

@@ -5,7 +5,8 @@ import { n3 } from '../room/shapes.js';
 import { cards } from './kit.js';
 
 // Leafless tree. `lean` tips the trunk, `cut` prunes it to stubs, `droop` lets twigs hang.
-export function tree(b, seed, x, z, { h = 7, girth = 0.15, lean = [0, 0], limbs = 8, from = 0.35, reach = 0.55, levels = 3, droop = 0, color = '#5b5046', cut = false, y = 0, lime = 0 } = {}) {
+// `onTwig` hears of every length of twig, for leaves to be put there.
+export function tree(b, seed, x, z, { h = 7, girth = 0.15, lean = [0, 0], limbs = 8, from = 0.35, reach = 0.55, levels = 3, droop = 0, color = '#5b5046', cut = false, y = 0, lime = 0, onTwig } = {}) {
   const r = rng(seed), up = new THREE.Vector3(0, 1, 0), axis = new THREE.Vector3();
   const grow = (p, dir, len, rad, level) => {
     const n = [7, 4, 3, 2][level], d = dir.clone();
@@ -15,6 +16,7 @@ export function tree(b, seed, x, z, { h = 7, girth = 0.15, lean = [0, 0], limbs 
       const q = p.clone().addScaledVector(d, len / n), taper = (k) => rad * (1 - (k / n) * (cut && !level ? 0.35 : 0.72));
       if (!level && lime) b.rod(p, q, taper(i), taper(i + 1), p.y < y + lime ? '#cfccc2' : color, 9);
       line.push([...q, taper(i + 1)]);
+      if (level > 1) onTwig?.(q, d);
       if (level < levels && (level || (i + 1) / n > from)) {
         const kids = level ? 2 : Math.ceil(limbs / (n * (1 - from)));
         for (let k = 0; k < kids; k++) {
@@ -75,4 +77,4 @@ export function tufts(spots, seed, [x0, x1, z0, z1], n, size, hues) {
   const r = rng(seed);
   for (let i = 0; i < n; i++) { const s = size * (0.5 + r() * 0.8), a = r() * 6.28; spots.push({ p: [x0 + r() * (x1 - x0), s * 0.42, z0 + r() * (z1 - z0)], n: [Math.cos(a), 0.05, Math.sin(a)], s, spin: 0, c: new THREE.Color(hues[(r() * hues.length) | 0]).multiplyScalar(0.7 + r() * 0.5) }); }
 }
-export const grass = (spots, material) => cards(spots, material, { fan: 1, tilt: 0 });
+export const grass = (spots, material) => cards(spots, material, { fan: 1, tilt: 0, roll: 0 });

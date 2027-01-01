@@ -52,12 +52,12 @@ function bins() {
 
 // Stone footing with wire mesh over it, the meter cabinet, and the fence across the road.
 function boundary() {
-  const g = new THREE.Group(), b = new Batch(), stone = texMat(P.stones(), 0.95), mesh_ = new THREE.MeshStandardMaterial({ map: P.wire(), alphaTest: 0.3, transparent: false, side: THREE.DoubleSide, roughness: 0.6 });
-  const wall = box(20, 0.42, 0.3, stone, 2.0, 0, GATE + 0.05), uv = wall.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 12); g.add(wall, box(20.05, 0.05, 0.36, mat('#a39c8d', 0.9), 2.0, 0.42, GATE + 0.05));
-  const net = (x0, x1, y0, y1, z) => { const m = mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mesh_, (x0 + x1) / 2, (y0 + y1) / 2, z), u = m.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * (x1 - x0) * 2, u.getY(i) * (y1 - y0) * 2); m.userData.noShadow = true; g.add(m); };
-  net(-8, 12.0, 0.47, 1.6, GATE + 0.05); net(-14, 32, 0.1, 1.7, 21.6);
-  for (let x = -8; x < 12; x += 2.4) b.box(0.05, 1.7, 0.05, '#2b2a28', x + 0.8, 0, GATE + 0.05);
-  for (let x = -14; x < 32; x += 2.6) b.box(0.11, 1.95, 0.11, '#9b978c', x, 0, 21.65);
+  const g = new THREE.Group(), b = new Batch(), stone = texMat(P.stones(), 0.95), netting = (map) => new THREE.MeshStandardMaterial({ map, alphaTest: 0.3, transparent: false, side: THREE.DoubleSide, roughness: 0.6 }), mesh_ = netting(P.wire());
+  const wall = box(15, 0.42, 0.3, stone, 4.5, 0, GATE + 0.05), uv = wall.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 9); g.add(wall, box(15.05, 0.05, 0.36, mat('#a39c8d', 0.9), 4.5, 0.42, GATE + 0.05));
+  const net = (x0, x1, y0, y1, z, material = mesh_) => { const m = mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), material, (x0 + x1) / 2, (y0 + y1) / 2, z), u = m.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * (x1 - x0) * 2, u.getY(i) * (y1 - y0) * 2); m.userData.noShadow = true; g.add(m); };
+  net(2.4, 12.0, 0.47, 1.6, GATE + 0.05); net(-3, 2.4, 0.47, 1.6, GATE + 0.05, netting(P.wire('#6d7370', 2.6))); net(-14, 32, 0.1, 1.7, 21.6); net(-40, -14, 0.1, 1.7, 21.6);
+  for (let x = -3.2; x < 12; x += 2.4) b.box(0.05, 1.7, 0.05, '#2b2a28', x + 0.8, 0, GATE + 0.05);
+  for (let x = -40; x < 32; x += 2.6) b.box(0.11, 1.95, 0.11, '#9b978c', x, 0, 21.65);
   b.box(0.5, 1.35, 0.3, '#dcdcd4', 10.95, 0.1, GATE - 0.3).box(0.54, 0.04, 0.34, '#bdbdb4', 10.95, 1.45, GATE - 0.3);
   g.add(b.build(mat('#ffffff', 0.85)));
   const road = mesh(new THREE.PlaneGeometry(90, 5.2), texMat(P.cobbles(), 0.85), 4, 0.012, 18.0, [-Math.PI / 2, 0, 0]); road.material.map.repeat.set(45, 2.6); g.add(road);
