@@ -341,7 +341,8 @@ export const plusSticker = () => make(420, 380, (g, w, h) => {
   g.font = 'bold 78px Arial'; g.fillText('plus+', 392, 318);
 });
 
-export const clockFace = () => make(256, 256, (g, w, h) => {
+// Stopped a little after ten unless told the time.
+export const clockFace = (hour = 10.29, minute = 5.41) => make(256, 256, (g, w, h) => {
   const r = rng(79);
   fill(g, '#3a8fae', w, h);
   blotches(g, w, h, r, 14, '#1c4b66', [20, 80], 0.5);
@@ -350,7 +351,8 @@ export const clockFace = () => make(256, 256, (g, w, h) => {
     for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(x + Math.cos(k) * s * 0.6, y + Math.sin(k) * s * 0.6, s * 0.55, 0, 7); g.fill(); }
   }
   g.fillStyle = '#eee'; for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; g.fillRect(128 + Math.cos(a) * 104 - 4, 128 + Math.sin(a) * 104 - 4, 8, 8); }
-  g.strokeStyle = '#101418'; g.lineWidth = 6; g.beginPath(); g.moveTo(170, 62); g.lineTo(128, 128); g.lineTo(98, 104); g.stroke();
+  const tip = (turn, long) => g.lineTo(128 + Math.sin(turn * Math.PI * 2) * long, 128 - Math.cos(turn * Math.PI * 2) * long);
+  g.strokeStyle = '#101418'; g.lineWidth = 6; g.beginPath(); tip(minute / 60, 78); g.lineTo(128, 128); tip(hour / 12, 38); g.stroke();
 });
 
 export const smallCalendar = () => make(400, 320, (g, w, h) => {

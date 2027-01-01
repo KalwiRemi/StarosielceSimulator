@@ -1,5 +1,7 @@
 // Surfaces of the yard, painted on canvases like those indoors.
+import * as THREE from 'three';
 import { rng, make, fill, speckle, blotches, grain, soften } from '../room/textures.js';
+import { HAZE } from '../daylight.js';
 
 // The patch of land that groundTint covers: x0, x1, z0, z1.
 export const LAND = [-14, 32, -34, 26];
@@ -154,14 +156,32 @@ export const streetGlass = (seed) => make(256, 256, (g, w, h) => {
   for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(226,230,232,${r() * 0.3})`; g.fillRect(r() * w, 0, 4 + r() * 12, h * (0.7 + r() * 0.3)); }
 });
 
-// White at the skyline, blue overhead, whitest around the sun. `u` and `v` say where that is.
-export const sky = (u, v) => make(1024, 512, (g, w, h) => {
-  const d = g.createLinearGradient(0, 0, 0, h * 0.52);
-  d.addColorStop(0, '#6d9ce6'); d.addColorStop(0.45, '#a9c6f3'); d.addColorStop(0.8, '#e2ecfb'); d.addColorStop(1, '#f7f9fc');
-  fill(g, '#9a958a', w, h);
-  g.fillStyle = d; g.fillRect(0, 0, w, h * 0.52);
-  for (const k of [-w, 0, w]) { const x = u * w + k, y = v * h, s = g.createRadialGradient(x, y, 0, x, y, w * 0.3); s.addColorStop(0, 'rgba(255,253,246,1)'); s.addColorStop(0.3, 'rgba(255,253,246,.7)'); s.addColorStop(1, 'rgba(255,253,246,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h * 0.52); }
-});
+// White at the skyline, blue overhead, whitest around the sun or the moon. Towards evening
+// it goes orange where the sun is going down and a deeper blue above. Painted over again
+// with paint(sky) as the day goes on.
+const CLEAR = ['#6d9ce6', '#a9c6f3', '#e2ecfb', '#f7f9fc'], EVENING = ['#2b4784', '#5d7bb4', '#a3a2bd', '#d3ab9c'];
+export function sky() {
+  const w = 1024, h = 512; let g;
+  const texture = make(w, h, (c) => { g = c; });
+  const glow = (dir, [red, green, blue], much, reach, flat = 1) => {
+    if (much <= 0) return;
+    const u = Math.atan2(dir.z, -dir.x) / (Math.PI * 2), y = (Math.acos(dir.y) / Math.PI) * h, c = (a) => `rgba(${red},${green},${blue},${a * much})`;
+    g.save(); g.beginPath(); g.rect(0, 0, w, h * 0.52); g.clip();
+    for (const k of [-w, 0, w]) { const s = g.createRadialGradient(0, 0, 0, 0, 0, w * reach); s.addColorStop(0, c(1)); s.addColorStop(0.3, c(0.7)); s.addColorStop(1, c(0)); g.setTransform(1, 0, 0, flat, u * w + k, y); g.fillStyle = s; g.fillRect(-w * reach, -w * reach, w * reach * 2, w * reach * 2); }
+    g.restore();
+  };
+  texture.userData.paint = ({ glow: bright, low, night }) => {
+    const late = low * (1 - night), d = g.createLinearGradient(0, 0, 0, h * 0.52), day = [255, 253, 246], at = (t) => day.map((v, i) => Math.round(v + ([255, 176, 92][i] - v) * t));
+    [0, 0.45, 0.8, 1].forEach((stop, i) => d.addColorStop(stop, `#${new THREE.Color(CLEAR[i]).lerp(new THREE.Color(EVENING[i]), late).getHexString()}`));
+    fill(g, '#9a958a', w, h);
+    g.fillStyle = d; g.fillRect(0, 0, w, h * 0.52);
+    glow(bright, [255, 158, 78], late * 0.95, 0.4, 0.3);
+    glow(bright, at(late * 0.7), 1 - night, 0.3 - 0.14 * late);
+    glow(HAZE, day, night, 0.3);
+    texture.needsUpdate = true;
+  };
+  return texture;
+}
 
 // Leafless woods and low hills along the horizon, all the way round.
 export const skyline = () => make(4096, 256, (g, w, h) => {

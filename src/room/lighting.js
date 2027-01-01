@@ -1,4 +1,5 @@
-// Two moods from the reference footage: grey daylight and a bare bulb at night.
+// Lamps and windows of the house. Two sets of settings come from the reference footage, grey
+// daylight and a bare bulb at night; what is used is mixed from them for the time it is.
 import * as THREE from 'three';
 import { WIN, D, LAMP, K, KITCHEN_LAMP } from './shell.js';
 import { PANE } from './kitchen.js';
@@ -7,11 +8,24 @@ import { PORCH, PORCH_LAMP } from './porch.js';
 import { BATH_LAMP, BATH_WIN } from './bathroom.js';
 import { STUDY, STUDY_LAMP, STUDY_WIN } from './study.js';
 import { UNUSED, UNUSED_LAMP, UNUSED_WIN } from './unused.js';
+import { daylit, mix, through } from '../daylight.js';
 
 const MOODS = {
   day: { window: 34, windowColor: '#e9efff', bulb: 5.5, bulbColor: '#ffd9a6', kitchen: 9, pane: 18, hall: 3.6, hallColor: '#ffecd0', hallPane: 0.34, porch: 0, porchWindow: 26, yard: 260, garden: 2.2, bath: 2.4, bathWindow: 17, bathView: 3.4, study: 5, studyLamp: 0, studyWindow: 9, studyView: ['#8cc0ff', 2.6], unused: 6.5, unusedLamp: 0, unusedWindow: 7, unusedView: 2.4, sky: '#f4f8ff', skyGain: 5, glow: 22, hemi: 0.05, bounce: 0.75, exposure: 0.165, balance: [1.0, 0.99, 1.04] },
   night: { window: 0, windowColor: '#ffffff', bulb: 13, bulbColor: '#ffcf9c', kitchen: 9, pane: 0, hall: 7, hallColor: '#ffdcae', hallPane: 0.012, porch: 7, porchWindow: 0, yard: 0, garden: 0.06, bath: 6.5, bathWindow: 0, bathView: 0.05, study: 5, studyLamp: 2.6, studyWindow: 0, studyView: ['#1f74d6', 0.3], unused: 7, unusedLamp: 3, unusedWindow: 0, unusedView: 0.12, sky: '#26303f', skyGain: 0.5, glow: 60, hemi: 0.02, bounce: 0.7, exposure: 0.145, balance: [1.03, 0.94, 1.2] },
 };
+
+// Lamps that are only on in one of the two, and which side of the house each window is on.
+// Every other number or colour goes smoothly from one to the other.
+const SWITCHED = ['porch', 'studyLamp', 'unusedLamp'];
+const WINDOWS = { window: 's', pane: 'w', porchWindow: 'e', yard: 'n', bathWindow: 'n', studyWindow: 'n', unusedWindow: 's' };
+// The settings under this sky. Window lamps stay on, if only just, for as long as the day's
+// set of lamps is: how many are lit decides which shaders are used.
+function settings(sky) {
+  const { day, night } = MOODS, m = {}, set = MOODS[sky.lamps];
+  for (const k in day) m[k] = SWITCHED.includes(k) ? set[k] : k in WINDOWS ? (set[k] && Math.max(1e-3, day[k] * sky.light)) : ['studyView', 'sky', 'windowColor'].includes(k) ? day[k] : mix(day[k], night[k], sky.dusk);
+  return m;
+}
 
 // Where each room's indirect light is seen from. All but the main room's lights only that room.
 const EYES = { main: [2.85, 1.45, 2.3], kitchen: [2.3, 1.45, -1.3], hall: [7.8, 1.4, -0.85], porch: [9.25, 1.45, -5.0], yard: [8.9, 1.3, -7.9], bathroom: [7.15, 1.4, -5.5], study: [3.5, 1.5, -5.1], unused: [6.75, 1.5, 1.9] };
@@ -111,37 +125,45 @@ export class Lighting {
   get annexes() { return Object.keys(ANNEX).filter((name) => this[name]).map((name) => this[name]); }
   get groups() { return [...this.west, this.hall, ...this.east, ...this.annexes]; }
 
-  // How bright each lamp is in this mood.
-  levels(mood) {
-    const m = MOODS[mood], { windows } = this;
+  // How bright each lamp is.
+  levels(m) {
+    const { windows } = this;
     return new Map([...windows.map((l) => [l, m.window / windows.length]), [this.bulb, m.bulb], [this.kitchenBulb, m.kitchen], [this.pane, m.pane], [this.hallBulb, m.hall], [this.porchBulb, m.porch], [this.porchWindow, m.porchWindow], [this.yard, m.yard], [this.bathBulb, m.bath], [this.bathWindow, m.bathWindow], [this.studyBulb, m.study], [this.studyLamp, m.studyLamp], ...this.studyWindows.map((l) => [l, m.studyWindow / 3]), [this.unusedBulb, m.unused], [this.unusedLamp, m.unusedLamp], ...this.unusedWindows.map((l) => [l, m.unusedWindow / 3])]);
   }
 
-  // Set the lamps, and everything that glows, for this mood.
-  paint(mood) {
-    const m = MOODS[mood], glow = (o, v = m.glow) => o.userData.glow.color.set(m.bulbColor).multiplyScalar(v), { shell, kitchen, hall, porch, bathroom, study, unused } = this;
-    this.mood = mood;
-    this.level = this.levels(mood);
-    for (const [l, v] of this.level) { l.intensity = v; l.color.set(l.isPointLight ? m.bulbColor : m.windowColor); }
+  // Set the lamps, and everything that glows, for the light there is. Unless it is a fresh
+  // start, lamps that were off must have had their shadows drawn: see shadows().
+  paint(sky, fresh = false) {
+    const m = settings(sky), glow = (o, v = m.glow) => o.userData.glow.color.set(m.bulbColor).multiplyScalar(v), { shell, kitchen, hall, porch, bathroom, study, unused } = this;
+    this.sky = sky;
+    this.level = this.levels(m);
+    for (const [l, v] of this.level) { l.intensity = v; if (l.isPointLight) l.color.set(m.bulbColor); }
+    const { windows, pane, porchWindow, yard, bathWindow, studyWindows, unusedWindows } = this;
+    for (const [side, lamps] of Object.entries({ s: [...windows, ...unusedWindows], w: [pane], e: [porchWindow], n: [yard, bathWindow, ...studyWindows] })) {
+      const light = new THREE.Color(m.windowColor).multiply(through(sky, side));
+      for (const l of lamps) l.color.copy(light);
+    }
+    // what shows through a window on that side
+    const view = (o, side, gain, color = (k) => k.sky) => { const [a, b] = [MOODS.day, MOODS.night].map((k) => new THREE.Color(color(k)).multiplyScalar(gain(k))); o.color.copy(daylit(sky, a.multiply(through(sky, side)), b)); };
+    const dim = (k) => daylit(sky, new THREE.Color().setScalar(MOODS.day[k]), new THREE.Color().setScalar(MOODS.night[k])).g;
     this.hallBulb.color.set(m.hallColor);
     this.hemi.intensity = m.hemi;
     this.scene.environmentIntensity = m.bounce;
     for (const { mats } of this.rooms) for (const k of mats ?? []) k.envMapIntensity = m.bounce;
     shell.userData.bulb.color.set(m.bulbColor).multiplyScalar(m.glow);
-    shell.userData.view.color.set(m.sky).multiplyScalar(m.skyGain);
-    glow(kitchen); kitchen.userData.daylight.color.set(m.sky).multiplyScalar(m.skyGain * 0.9);
-    glow(hall); hall.userData.pane.color.setScalar(m.hallPane); hall.userData.glint.color.set('#dfeaf5').multiplyScalar(m.hallPane * 0.8);
+    view(shell.userData.view, 's', (k) => k.skyGain);
+    glow(kitchen); view(kitchen.userData.daylight, 'w', (k) => k.skyGain * 0.9);
+    glow(hall); hall.userData.pane.color.setScalar(dim('hallPane')); hall.userData.glint.color.set('#dfeaf5').multiplyScalar(dim('hallPane') * 0.8);
     if (porch) {
       if (m.porch) glow(porch); else porch.userData.glow.color.set('#8d8a80').multiplyScalar(0.3);
       porch.userData.cloth.emissiveIntensity = m.porchWindow * 0.022;
-      porch.userData.daylight.color.set(m.sky).multiplyScalar(m.skyGain);
+      view(porch.userData.daylight, 'e', (k) => k.skyGain);
     }
-    for (const g of this.garden) g.color.set(m.sky).multiplyScalar(m.garden);
-    if (bathroom) { glow(bathroom); bathroom.userData.daylight.color.set(m.sky).multiplyScalar(m.bathView); }
-    if (study) { glow(study); study.userData.daylight.color.set(m.studyView[0]).multiplyScalar(m.studyView[1]); }
-    if (unused) { glow(unused, m.glow * 0.5); unused.userData.daylight.color.set(m.sky).multiplyScalar(m.unusedView); }
-    for (const l of this.level.keys()) l.shadow.needsUpdate = true;
-    this.renderer.shadowMap.needsUpdate = true;
+    for (const g of this.garden) view(g, 'n', (k) => k.garden);
+    if (bathroom) { glow(bathroom); view(bathroom.userData.daylight, 'n', (k) => k.bathView); }
+    if (study) { glow(study); view(study.userData.daylight, 'n', (k) => k.studyView[1], (k) => k.studyView[0]); }
+    if (unused) { glow(unused, m.glow * 0.5); view(unused.userData.daylight, 's', (k) => k.unusedView); }
+    if (fresh) for (const l of this.level.keys()) l.shadow.needsUpdate = this.renderer.shadowMap.needsUpdate = true;
     return m;
   }
 
@@ -179,9 +201,10 @@ export class Lighting {
 
   // The steps below can be spread over many frames.
 
-  // Ask for the shaders these groups need in this mood, under each set of lamps.
-  *compile(ahead, camera, mood = this.mood, groups = this.groups, sets = SETS) {
-    const level = this.levels(mood);
+  // Ask for the shaders these groups need with the day's or the night's lamps on, in each
+  // part of the house.
+  *compile(ahead, camera, lamps, groups = this.groups, sets = SETS) {
+    const level = this.levels(MOODS[lamps]);
     for (const parts of sets) for (const g of groups) {
       const annex = this[annexOf(parts)];
       if (annex && g !== annex) continue;
@@ -200,13 +223,14 @@ export class Lighting {
     }
   }
 
-  // Draw the shadows, a lamp at a time.
-  *shadows(target) {
-    const { renderer, scene } = this;
-    for (const [l, v] of this.level) {
-      if (!v) continue;
+  // Draw the shadows, a lamp at a time: of all that are on, or of those that `next` will
+  // have on and that are still off.
+  *shadows(target, next) {
+    const { renderer, scene } = this, level = next ? this.levels(settings(next)) : this.level;
+    for (const [l, v] of level) {
+      if (!v || (next && this.level.get(l))) continue;
       l.shadow.needsUpdate = renderer.shadowMap.needsUpdate = true;
-      this.whole(() => { renderer.setRenderTarget(target); renderer.render(scene, nowhere); renderer.setRenderTarget(null); }, Object.values(ANNEX).find((s) => this.parts[annexOf(s)].includes(l)));
+      this.whole(() => { renderer.setRenderTarget(target); renderer.render(scene, nowhere); renderer.setRenderTarget(null); }, Object.values(ANNEX).find((s) => this.parts[annexOf(s)].includes(l)), level);
       yield;
     }
   }
@@ -218,12 +242,14 @@ export class Lighting {
     for (const parts of SETS) for (const g of groups) {
       if ((!parts.west && this.west.includes(g)) || (this.annexes.includes(g) ? g : undefined) !== this[annexOf(parts)]) continue;
       this.whole(() => {
-        const others = groups.filter((o) => o !== g && o.visible), culled = [];
+        const others = groups.filter((o) => o !== g && o.visible), culled = [], { needsUpdate } = renderer.shadowMap;
+        renderer.shadowMap.needsUpdate = false; // not with most things missing
         for (const o of others) o.visible = false;
         g.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
         renderer.setRenderTarget(null);
+        renderer.shadowMap.needsUpdate = needsUpdate;
         for (const o of culled) o.frustumCulled = true;
         for (const o of others) o.visible = true;
       }, parts);
@@ -238,21 +264,26 @@ export class Lighting {
   }
 
   // Capture each of these rooms into an environment map and light it with that, twice,
-  // which stands in for the first bounces of indirect light.
+  // which stands in for the first bounces of indirect light. Between steps the rooms look as
+  // they did before, so it can be done anew while somebody is walking about.
   *bounce(rooms = this.rooms) {
     const light = ({ mats }, map) => { if (mats) for (const m of mats) m.envMap = map; else this.scene.environment = map; };
-    for (const r of rooms) light(r, this.black);
-    let envs = [];
-    for (let i = 0; i < 2; i++) {
-      const next = [];
-      for (const { eye, parts } of rooms) {
-        next.push(this.whole(() => this.pmrem.fromScene(this.scene, 0.03, 0.05, 20, { position: new THREE.Vector3(...eye) }), parts));
-        yield;
+    const { sky } = this;
+    let envs = [], next = [];
+    try {
+      for (let i = 0; i < 2; i++) {
+        for (const { eye, parts } of rooms) {
+          rooms.forEach((r, k) => light(r, envs[k]?.texture ?? this.black));
+          next.push(this.whole(() => this.pmrem.fromScene(this.scene, 0.03, 0.05, 20, { position: new THREE.Vector3(...eye) }), parts));
+          for (const r of rooms) light(r, r.env?.texture ?? this.black);
+          yield;
+        }
+        for (const e of envs) e.dispose();
+        [envs, next] = [next, []];
       }
-      rooms.forEach((r, k) => light(r, next[k].texture));
-      for (const e of envs) e.dispose();
-      envs = next;
-    }
-    rooms.forEach((r, k) => { r.env?.dispose(); r.env = envs[k]; });
+      rooms.forEach((r, k) => { light(r, envs[k].texture); r.env?.dispose(); r.env = envs[k]; });
+      envs = [];
+      this.bounced = sky;
+    } finally { for (const e of [...envs, ...next]) e.dispose(); } // given up half way
   }
 }

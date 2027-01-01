@@ -17,6 +17,7 @@ import { Outside } from './outside/index.js';
 import { VideoCamera, CODED } from './video/VideoCamera.js';
 import { Ahead, alike, atOnce, gently, pause } from './video/ahead.js';
 import { HandheldCamera, VIEWS, TOURS } from './controls.js';
+import { FIXED, differs, skyAt } from './daylight.js';
 
 const FPS = 25;
 const SHOT_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'];
@@ -41,6 +42,12 @@ const scene = new THREE.Scene();
 const lighting = new Lighting(renderer, scene, pmrem, black), outside = new Outside(renderer, pmrem);
 const FIRST = { west: true, hall: true, east: false }; // what is lit before the rest is there
 
+// It is as light as it would be at the house at the time the visitor's clock shows, unless
+// `held` to the day or the night of the footage.
+const clock = { now: () => new Date() };
+let held = null, sky = skyAt(clock.now());
+const LAMPS = sky.lamps; // the set that is on to begin with
+
 // Put rooms into the scene, and have their shaders compiled while the next ones are built.
 async function furnish(rooms, sets) {
   const groups = [...new Set([...(rooms.west ?? []), ...Object.values(rooms).flat()])];
@@ -57,7 +64,7 @@ async function furnish(rooms, sets) {
     });
   }
   lighting.add(rooms);
-  await gently(lighting.compile(ahead, camera, 'day', groups, sets));
+  await gently(lighting.compile(ahead, camera, LAMPS, groups, sets));
 }
 
 const outdoors = (x, z) => z < FRONT.out || z > HOUSE.z1 || x < HOUSE.x0 || x > HOUSE.x1;
@@ -71,7 +78,8 @@ const { smoothstep } = THREE.MathUtils;
 function meter(x, z) {
   const shade = outdoors(x, z) ? (1 - smoothstep(x, 2.5, 6.5)) * (1 - smoothstep(z, -1, 4.5)) : 0, [r, g, b] = film.balance;
   video.pass.lens.uniforms.uBalance.value.set(r * (1 + 0.1 * shade), g, b * (1 - 0.17 * shade));
-  video.pass.exposure.uniforms.uKeyLevel.value = film.exposure * (1 + 0.5 * shade);
+  const weak = outdoors(x, z) ? sky.soft * (1 - sky.dusk) : 0; // without much sun it opens up, until it gets dark
+  video.pass.exposure.uniforms.uKeyLevel.value = film.exposure * (1 + 0.5 * shade) * (1 + 0.4 * weak);
 }
 const ajar = (d) => d.t > 0;
 const inUnused = (x, z) => x > 5.1 && x < UNUSED.x1 + 0.2 && z > HALL.z1 && z < UNUSED.z1 + 0.1;
@@ -98,15 +106,16 @@ function moveDoors(dt, most = 2) {
 }
 
 // The main room, kitchen and hall come first, then the rest of the house and the yard, then
-// the shaders for the night. Whatever is asked for too early waits, under the loading sign.
-const ROOMS = 1, WHOLE = 2, NIGHT = 3;
+// the shaders for the lamps of the other half of the day. Whatever is asked for too early
+// waits, under the loading sign.
+const ROOMS = 1, WHOLE = 2, ALL = 3;
 let stage = 0;
-const asked = { view: null, mood: null }, loading = document.querySelector('#loading');
-const sign = () => loading.classList.toggle('hidden', stage >= ROOMS && asked.view === null && asked.mood === null);
+const asked = { view: null, mood: undefined }, loading = document.querySelector('#loading');
+const sign = () => loading.classList.toggle('hidden', stage >= ROOMS && asked.view === null && asked.mood === undefined);
 function reach(s) {
   stage = s;
   if (asked.view !== null) goTo(asked.view);
-  if (asked.mood) setMood(asked.mood);
+  if (asked.mood !== undefined) setMood(asked.mood);
   sign();
 }
 
@@ -116,17 +125,49 @@ function expose(settings) {
   video.reset();
 }
 
+// Go over to the 'day' or the 'night' of the footage, or with null back to the time it is.
 function setMood(mood) {
-  const same = mood === lighting.mood, wait = !same && stage < NIGHT;
-  asked.mood = wait ? mood : null;
+  const wait = stage < ALL;
+  asked.mood = wait ? mood : undefined;
   sign();
-  if (wait || same) return;
-  const m = lighting.paint(mood);
-  outside.set(mood);
+  if (wait) return;
+  held = mood;
+  const next = held ? FIXED[held] : skyAt(clock.now());
+  if (next === sky) return;
+  sky = next;
+  job?.return();
+  const settings = lighting.paint(sky, true);
+  outside.set(sky, true);
   atOnce(lighting.bounce());
   atOnce(lighting.warm(camera, video.scene));
-  expose(m);
+  expose(settings);
 }
+
+// The light changes as time goes by: lamps and colours a little at a time, and what takes
+// longer to work out whenever it has become noticeable, spread over many frames.
+let job = null;
+const spread = (steps) => gently((job = steps));
+async function catchUp() {
+  const was = sky, next = skyAt(clock.now()), switched = next.lamps !== was.lamps;
+  if (switched) await spread(lighting.shadows(video.scene, next)); // for when they come on
+  if (sky !== was) return; // went over to something else meanwhile
+  sky = next;
+  film = lighting.paint(sky);
+  meter(hand.pos.x, hand.pos.z);
+  outside.set(sky);
+  if (switched) await spread(lighting.warm(camera, video.scene));
+  if (sky === next && differs(sky, lighting.bounced)) await spread(lighting.bounce());
+}
+let following = false;
+async function follow() {
+  if (stage >= ROOMS) tell(clock.now());
+  if (following || held || stage < ALL) return;
+  following = true;
+  await catchUp();
+  following = false;
+}
+setInterval(follow, 10000);
+document.addEventListener('visibilitychange', follow);
 
 const turn = {};
 function goTo(i) {
@@ -149,7 +190,7 @@ addEventListener('keydown', (e) => {
     turn[e.code] = (n + 1) % (b - a);
     goTo(a + n);
   }
-  if (e.code === 'KeyL') setMood((asked.mood ?? lighting.mood ?? 'day') === 'day' ? 'night' : 'day');
+  if (e.code === 'KeyL') setMood((asked.mood === undefined ? held : asked.mood) ? null : sky.lamps === 'day' ? 'night' : 'day');
   if (e.code === 'KeyV') video.raw = !video.raw;
   if (e.code === 'KeyH') help.classList.toggle('hidden');
 });
@@ -173,10 +214,16 @@ const kitchen = buildKitchen(), hall = buildHall();
 hall.userData.hang(toHall);
 toUnused = hall.userData.toUnused;
 await furnish({ west: [kitchen], kitchen, hall }, [FIRST]);
-for (const build of [buildFurniture, buildBed, buildWallItems, buildClutter]) await furnish({ west: [build()] }, [FIRST]);
+let tell; // sets the clock on the wall
+for (const build of [buildFurniture, buildBed, buildWallItems, buildClutter]) {
+  const things = build();
+  tell ??= things.userData.tell;
+  await furnish({ west: [things] }, [FIRST]);
+}
+tell(clock.now());
 doors.push(toHall, toStudy, toUnused, ...hall.userData.doors);
 await ahead.ready();
-expose(lighting.paint('day'));
+expose(lighting.paint(sky, true));
 atOnce(lighting.bounce()); // which draws all there is
 lighting.fresh = [];
 
@@ -204,27 +251,27 @@ async function theRest() {
   const unused = buildUnused(); await pause();
   study.userData.hang(toStudy);
   await furnish({ porch, yard, bathroom, study, unused });
-  await gently(lighting.compile(ahead, camera, 'day', [...lighting.west, hall]));
+  await gently(lighting.compile(ahead, camera, LAMPS, [...lighting.west, hall]));
   await gently(outside.build());
-  outside.compile(ahead, camera);
+  outside.compile(ahead, camera, sky);
   await ahead.ready();
   await gently(lighting.prime(ahead));
   await gently(outside.prime(ahead));
-  lighting.paint('day');
+  lighting.paint(sky, true);
   await gently(lighting.shadows(video.scene));
   await gently(lighting.bounce());
   await gently(lighting.warm(camera, video.scene));
-  outside.set('day');
+  outside.set(sky, true);
   await gently(outside.warm(camera, video.scene));
   farDoors.push(...[porch, yard, bathroom].flatMap((r) => r.userData.doors));
   doors.push(...farDoors);
   lighting.open();
   reach(WHOLE);
-  await gently(lighting.compile(ahead, camera, 'night'));
+  await gently(lighting.compile(ahead, camera, LAMPS === 'day' ? 'night' : 'day'));
   await ahead.ready();
   await gently(lighting.prime(ahead));
-  reach(NIGHT);
+  reach(ALL);
 }
 const ready = theRest();
 
-if (import.meta.env.DEV) Object.assign(window, { room: { THREE, scene, outside, moveDoors, frame: () => video.capture(scenes, camera), camera, hand, video, lighting, renderer, doors, goTo, setMood, ready, stage: () => stage } });
+if (import.meta.env.DEV) Object.assign(window, { room: { THREE, scene, outside, moveDoors, frame: () => video.capture(scenes, camera), camera, hand, video, lighting, renderer, doors, goTo, setMood, ready, clock, follow, stage: () => stage } });

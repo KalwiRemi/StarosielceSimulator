@@ -51,8 +51,8 @@ function posterWall() {
   const relief = new THREE.MeshStandardMaterial({ map: P.icon, bumpMap: P.relief, bumpScale: 2, roughness: 0.42, metalness: 0.25 });
   const moulding = framed(0.51, 0.63, black, oak, 0.05, 0.05); moulding.remove(moulding.children[0]);
   put(group(framed(0.42, 0.54, relief, dark, 0.022, 0.03), moulding), 0.935, 1.881, 0.005);
-  // octagonal clock
-  const clock = group(mesh(new THREE.CylinderGeometry(0.162, 0.172, 0.035, 8), oak, 0, 0, 0.018, [Math.PI / 2, Math.PI / 8, 0]), mesh(new THREE.CircleGeometry(0.12, 32), texMat(T.clockFace(), 0.25), 0, 0, 0.037));
+  // octagonal clock, which goes
+  const face = texMat(T.clockFace(), 0.25), clock = group(mesh(new THREE.CylinderGeometry(0.162, 0.172, 0.035, 8), oak, 0, 0, 0.018, [Math.PI / 2, Math.PI / 8, 0]), mesh(new THREE.CircleGeometry(0.12, 32), face, 0, 0, 0.037));
   put(clock, 1.5, 2.25);
   put(framed(0.239, 0.186, print(P.small, 0.5), gilt, 0.024), 1.538, 1.944, -0.038);
   put(framed(0.315, 0.228, print(P.certificate, 0.3), black, 0.011, 0.012), 1.547, 1.667, -0.005);
@@ -63,6 +63,12 @@ function posterWall() {
   const banner = polygon([[0, 0], [0.91, 0], [1, 0.1], [1, 0.875], [0.94, 1], [0, 1]]);
   put(paper(0.617, 0.447, print(P.banner, 0.42, banner), 9, 0.002), 1.623, 1.164, 0.026);
   g.add(tapes());
+  let shown;
+  g.userData.tell = (now) => {
+    const minute = now.getMinutes(), hour = now.getHours() + minute / 60;
+    if (shown === hour) return;
+    shown = hour; face.map.dispose(); face.map = T.clockFace(hour, minute);
+  };
   return g;
 }
 
@@ -105,7 +111,8 @@ function coats() {
 
 export function buildWallItems() {
   const root = new THREE.Group();
-  root.add(posterWall(), couchWall(), windowWallPicture(), coats());
+  const posters = posterWall(); root.userData.tell = posters.userData.tell;
+  root.add(posters, couchWall(), windowWallPicture(), coats());
   // cable tacked to the wall unit beside the doorway
   const cream = mat('#c9b98f', 0.5);
   root.add(cable([[X0 + 0.92, 2.17, 0.45], [X0 + 0.922, 1.7, 0.45], [X0 + 0.918, 1.1, 0.45], [X0 + 0.92, 0.3, 0.45]], 0.005, cream));
